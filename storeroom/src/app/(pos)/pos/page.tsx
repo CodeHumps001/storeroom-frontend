@@ -43,6 +43,7 @@ import PosHeader from "@/components/pos/PosHeader";
 import { useScanReceiver } from "@/hooks/useScanReceiver";
 import { beep, resolveScan, CHANNEL_STORAGE_KEY } from "@/lib/scan";
 import DiscountDialog, { AppliedDiscount, PricingPreview } from "@/components/pos/DiscountDialog";
+import AddProductForm from "@/components/forms/AddProductForm";
 
 interface CartItem {
   product: Product;
@@ -70,7 +71,7 @@ const getUniqueCategories = (products: Product[]) => {
 };
 
 export default function POSPage() {
-  const { products, loading: productsLoading } = useProducts();
+  const { products, loading: productsLoading, fetchProducts } = useProducts();
   const { me } = useMe();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -94,6 +95,8 @@ export default function POSPage() {
   const [scanOpen, setScanOpen] = useState(false);
   const [pairOpen, setPairOpen] = useState(false);
   const [channel, setChannel] = useState<string | null>(null);
+  const [addProductOpen, setAddProductOpen] = useState(false);
+  const [unknownBarcode, setUnknownBarcode] = useState("");
   const productsRef = useRef(products);
   productsRef.current = products;
 
@@ -175,11 +178,29 @@ export default function POSPage() {
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
 
   // Called for every scan: this device's camera, a paired phone, or a USB scanner
-  const handleScan = (raw: string) => {
-    const product = resolveScan(raw, productsRef.current);
+  const handleScan = async (raw: string) => {
+    const code = raw.trim();
+    const product = resolveScan(code, productsRef.current);
     if (!product) {
-      beep("error");
-      showToast("error", "No product matches that code");
+      try {
+        const response = await apiRequest(
+          `/products/barcode/${encodeURIComponent(code)}`,
+          { method: "GET" },
+        );
+        const found = response.data as Product;
+        if (found.quantity <= 0) {
+          beep("error");
+          showToast("error", `${found.name} is out of stock`);
+          return;
+        }
+        addToCart(found);
+        beep("ok");
+        showToast("success", `Added ${found.name}`);
+      } catch {
+        beep("error");
+        setUnknownBarcode(code);
+        showToast("error", `No product found for "${code}"`);
+      }
       return;
     }
     if (product.quantity <= 0) {
@@ -348,6 +369,16 @@ export default function POSPage() {
             <XCircle className="h-5 w-5 shrink-0 text-red-600" />
           )}
           <p className="text-sm font-medium">{toast.message}</p>
+          {toast.type === "error" && unknownBarcode && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setAddProductOpen(true)}
+              className="shrink-0"
+            >
+              Create product
+            </Button>
+          )}
         </div>
       )}
 
@@ -376,8 +407,9 @@ export default function POSPage() {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => {
                   // USB barcode scanners type the code then press Enter
-                  if (e.key === "Enter" && resolveScan(searchTerm, products)) {
-                    handleScan(searchTerm);
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (searchTerm.trim()) void handleScan(searchTerm);
                     setSearchTerm("");
                   }
                 }}
@@ -511,6 +543,19 @@ export default function POSPage() {
           setPricing(p);
           showToast("success", "Discount applied");
         }}
+      />
+      <AddProductForm
+        open={addProductOpen}
+        onClose={() => {
+          setAddProductOpen(false);
+          setUnknownBarcode("");
+        }}
+        onSuccess={() => {
+          setAddProductOpen(false);
+          setUnknownBarcode("");
+          void fetchProducts();
+        }}
+        initialBarcode={unknownBarcode}
       />
 
       {/* Mobile Cart Drawer */}

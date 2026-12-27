@@ -48,6 +48,7 @@ export default function ProductsPage() {
   const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
   const [toast, setToast] = useState<Toast>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [initialBarcode, setInitialBarcode] = useState("");
   const [qrProducts, setQrProducts] = useState<Product[] | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const bulkChanged = useRef(false);
@@ -106,6 +107,23 @@ export default function ProductsPage() {
   );
   const lowStockCount = products.filter((p) => p.quantity <= 10).length;
   const categoryCount = new Set(products.map((p) => p.category.name)).size;
+
+  const handleBarcodeLookup = async (raw: string) => {
+    const barcode = raw.trim();
+    if (!barcode) return;
+    try {
+      const response = await apiRequest(
+        `/products/barcode/${encodeURIComponent(barcode)}`,
+        { method: "GET" },
+      );
+      setSearchTerm(barcode);
+      showToast("success", `Found "${response.data.name}"`);
+    } catch (err: any) {
+      setInitialBarcode(barcode);
+      setIsOpen(true);
+      showToast("error", err.message || `No product found for "${barcode}"`);
+    }
+  };
 
   if (loading) {
     return (
@@ -241,7 +259,11 @@ export default function ProductsPage() {
           )}
           <Button
             className="shrink-0 bg-black text-white hover:bg-orange-500 dark:bg-white dark:text-black dark:hover:bg-orange-500"
-            onClick={() => setIsOpen(true)}
+            onClick={() => {
+              setInitialBarcode("");
+              setSelectedProduct(null);
+              setIsOpen(true);
+            }}
             disabled={isLimitReached}
           >
             <Package className="mr-2 h-4 w-4" />
@@ -365,6 +387,12 @@ export default function ProductsPage() {
                 placeholder="Search name or barcode..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleBarcodeLookup(searchTerm);
+                  }
+                }}
                 className="pl-9 pr-8"
               />
               {searchTerm && (
@@ -523,11 +551,13 @@ export default function ProductsPage() {
         onClose={() => {
           setIsOpen(false);
           setSelectedProduct(null);
+          setInitialBarcode("");
         }}
         onSuccess={() => {
           fetchProducts();
           setIsOpen(false);
           setSelectedProduct(null);
+          setInitialBarcode("");
           showToast(
             "success",
             selectedProduct
@@ -536,6 +566,7 @@ export default function ProductsPage() {
           );
         }}
         product={selectedProduct || undefined}
+        initialBarcode={initialBarcode}
       />
 
       <ProductQRDialog

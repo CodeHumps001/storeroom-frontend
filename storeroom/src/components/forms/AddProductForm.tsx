@@ -26,7 +26,8 @@ interface AddProductFormProps {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  product?: Product; // add this
+  product?: Product;
+  initialBarcode?: string;
 }
 
 interface FormData {
@@ -35,6 +36,7 @@ interface FormData {
   costPrice: string;
   sellingPrice: string;
   quantity: string;
+  barcode: string;
   image: File | null;
 }
 
@@ -43,6 +45,7 @@ export default function AddProductForm({
   onClose,
   onSuccess,
   product,
+  initialBarcode = "",
 }: AddProductFormProps) {
   const {
     categories,
@@ -55,6 +58,7 @@ export default function AddProductForm({
     costPrice: product?.costPrice?.toString() || "",
     sellingPrice: product?.sellingPrice?.toString() || "",
     quantity: product?.quantity?.toString() || "",
+    barcode: product?.barcode || initialBarcode,
     image: null,
   });
   const [imagePreview, setImagePreview] = useState<string>("");
@@ -78,12 +82,13 @@ export default function AddProductForm({
         costPrice: product.costPrice.toString(),
         sellingPrice: product.sellingPrice.toString(),
         quantity: product.quantity.toString(),
+        barcode: product.barcode || "",
         image: null,
       });
     } else {
       resetForm();
     }
-  }, [product]);
+  }, [product, initialBarcode]);
 
   const resetForm = () => {
     setFormData({
@@ -92,6 +97,7 @@ export default function AddProductForm({
       costPrice: "",
       sellingPrice: "",
       quantity: "",
+      barcode: initialBarcode,
       image: null,
     });
     setImagePreview("");
@@ -185,6 +191,7 @@ export default function AddProductForm({
       submitData.append("costPrice", formData.costPrice);
       submitData.append("sellingPrice", formData.sellingPrice);
       submitData.append("quantity", formData.quantity);
+      submitData.append("barcode", formData.barcode.trim());
       if (formData.image) {
         submitData.append("image", formData.image);
       }
@@ -270,13 +277,27 @@ export default function AddProductForm({
             )}
           </div>
 
-          {/* Barcode is generated automatically; shown read-only when editing */}
-          {product?.barcode && (
-            <div className="space-y-1">
-              <Label className="text-sm font-medium">Barcode</Label>
-              <p className="font-mono text-sm text-zinc-500">{product.barcode}</p>
-            </div>
-          )}
+          {/* Scanner input: Enter only finishes the barcode field, not the product form */}
+          <div className="space-y-2">
+            <Label htmlFor="barcode" className="text-sm font-medium">
+              Barcode (Optional)
+            </Label>
+            <Input
+              id="barcode"
+              type="text"
+              inputMode="numeric"
+              placeholder="Scan or enter UPC / EAN / GTIN"
+              value={formData.barcode}
+              onChange={handleInputChange}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+              className="h-10 font-mono"
+            />
+            {errors.barcode && (
+              <p className="text-xs text-red-500">{errors.barcode}</p>
+            )}
+          </div>
 
           {/* Cost Price & Selling Price */}
           <div className="grid gap-4 sm:grid-cols-2">
