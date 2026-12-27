@@ -2,15 +2,17 @@
  * Single place that decides where each role lands and what it may open.
  * Edit this file when you add pages or change who can see what.
  */
-export type Role = "OWNER" | "CASHIER";
+export type Role = "OWNER" | "CASHIER" | "BRANCH_MANAGER" | "SUPER_ADMIN";
 
 export const isRole = (r: unknown): r is Role =>
-  r === "OWNER" || r === "CASHIER";
+  r === "OWNER" || r === "CASHIER" || r === "BRANCH_MANAGER" || r === "SUPER_ADMIN";
 
 /** Where each role goes after login / when sent "home". */
 export const HOME: Record<Role, string> = {
   OWNER: "/dashboard",
   CASHIER: "/pos",
+  BRANCH_MANAGER: "/dashboard",
+  SUPER_ADMIN: "/super-admin",
 };
 
 /** Cashiers may ONLY open these. Owners may open everything. */
@@ -29,6 +31,7 @@ export const PROTECTED_PREFIXES = [
   "/coupons",
   "/pos",
   "/scan",
+  "/super-admin",
 ];
 
 /** Pages a logged-in user should be bounced away from. */
@@ -42,6 +45,8 @@ export const homeFor = (role: unknown) => (isRole(role) ? HOME[role] : "/dashboa
 export const canAccess = (role: unknown, pathname: string) => {
   if (role === "OWNER") return true;
   if (role === "CASHIER") return matchesPrefix(pathname, CASHIER_ROUTES);
+  if (role === "BRANCH_MANAGER") return !matchesPrefix(pathname, ["/super-admin"]);
+  if (role === "SUPER_ADMIN") return matchesPrefix(pathname, ["/super-admin"]);
   return false;
 };
 

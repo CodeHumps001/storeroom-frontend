@@ -8,6 +8,9 @@ export interface Me {
   name: string;
   email: string;
   role: string;
+  branchId?: string | null;
+  allBranchesAccess?: boolean;
+  branch?: { id: string; name: string } | null;
   organization: {
     organizationName: string;
     organizationType: string;
@@ -16,6 +19,15 @@ export interface Me {
     plan: string;
     subscriptionStatus: string;
     subscriptionExpiry: string | null;
+    currentPeriodEnd?: string | null;
+    branches?: Array<{ id: string; name: string; location: string; isMainBranch: boolean }>;
+  };
+  entitlements?: {
+    effectivePlan: "FREE" | "PRO";
+    productLimit: number | null;
+    branchLimit: number | null;
+    staffLimit: number;
+    suspended: boolean;
   };
   trial?: {
     isActive: boolean;

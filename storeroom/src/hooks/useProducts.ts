@@ -1,13 +1,13 @@
 import apiRequest from "@/lib/api";
 import { Product } from "@/types";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const useProducts = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
 
-  async function fetchProducts() {
+  const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
       const response = await apiRequest("/products", {
@@ -20,11 +20,13 @@ const useProducts = () => {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    fetchProducts();
-  }, []);
+    void fetchProducts();
+    window.addEventListener("storeroom:branch-change", fetchProducts);
+    return () => window.removeEventListener("storeroom:branch-change", fetchProducts);
+  }, [fetchProducts]);
 
   return { fetchProducts, loading, error, products };
 };

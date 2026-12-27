@@ -26,6 +26,7 @@ import apiRequest from "@/lib/api";
 import { useMe } from "@/hooks/Useme";
 import PlanBadge from "@/components/shared/PlanBadge";
 import { usePayment } from "@/hooks/usePayment";
+import BranchManagement from "@/components/settings/BranchManagement";
 
 type Toast = { type: "success" | "error"; message: string } | null;
 
@@ -207,6 +208,7 @@ function SettingsPageContent() {
                       </p>
                     </div>
                   </div>
+                  <BranchManagement />
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex flex-col items-start justify-between gap-4 rounded-lg bg-zinc-50 p-4 dark:bg-zinc-900 sm:flex-row sm:items-center">

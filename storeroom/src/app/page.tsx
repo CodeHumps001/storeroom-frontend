@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
 import StatsSection from "@/components/shared/StatsCard";
+import apiRequest from "@/lib/api";
 
 // ── Social Icons ──────────────────────────────────────────────────────────────
 const TwitterIcon = () => (
@@ -330,6 +331,14 @@ function FadeIn({
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function LandingPage() {
+  const [planConfig, setPlanConfig] = useState({
+    proMonthlyPrice: 100,
+    freeProductLimit: 50,
+    freeBranchLimit: 1,
+    freeStaffLimit: 1,
+    proStaffLimit: 5,
+    trialLengthDays: 14,
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
@@ -339,6 +348,12 @@ export default function LandingPage() {
   const [contactMessage, setContactMessage] = useState("");
   const [contactLoading, setContactLoading] = useState(false);
   const [contactSuccess, setContactSuccess] = useState(false);
+
+  useEffect(() => {
+    apiRequest("/public/plans")
+      .then((response) => setPlanConfig(response.data))
+      .catch((error) => console.error("Could not load plan details", error));
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -919,11 +934,12 @@ export default function LandingPage() {
                 </p>
                 <ul className="mt-6 space-y-3">
                   {[
-                    "Up to 50 products",
+                    `Up to ${planConfig.freeProductLimit} products`,
                     "Basic inventory tracking",
-                    "1 user account",
+                    `${planConfig.freeStaffLimit} user account${planConfig.freeStaffLimit === 1 ? "" : "s"}`,
+                    `${planConfig.freeBranchLimit} branch${planConfig.freeBranchLimit === 1 ? "" : "es"}`,
                     "Email support",
-                    "14-day free trial",
+                    `${planConfig.trialLengthDays}-day free trial`,
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm">
                       <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -950,7 +966,7 @@ export default function LandingPage() {
                   <h3 className="text-xl font-bold">Pro</h3>
                 </div>
                 <div className="mt-4">
-                  <span className="text-4xl font-extrabold">GHS 100</span>
+                  <span className="text-4xl font-extrabold">GHS {planConfig.proMonthlyPrice}</span>
                   <span className="text-zinc-500">/month</span>
                 </div>
                 <p className="mt-2 text-sm text-zinc-500">
@@ -962,10 +978,10 @@ export default function LandingPage() {
                     "Advanced reports & analytics",
                     "POS system included",
                     "Credit sales tracking",
-                    "Up to 5 staff accounts",
+                    `Up to ${planConfig.proStaffLimit} staff accounts`,
                     "Priority WhatsApp support",
                     "SMS sale receipts for customers", // ✅ Added this line
-                    "14-day free trial",
+                    `${planConfig.trialLengthDays}-day free trial`,
                   ].map((item) => (
                     <li key={item} className="flex items-center gap-2 text-sm">
                       <CheckCircle className="h-4 w-4 shrink-0 text-orange-500" />
@@ -983,7 +999,7 @@ export default function LandingPage() {
           </div>
 
           <p className="mt-8 text-center text-sm text-zinc-500">
-            All plans include a 14-day free trial. No credit card required.
+            All plans include a {planConfig.trialLengthDays}-day free trial. No credit card required.
             Cancel anytime.
           </p>
         </div>

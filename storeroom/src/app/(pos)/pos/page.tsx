@@ -50,7 +50,7 @@ interface CartItem {
   quantity: number;
 }
 
-type PaymentMethod = "CASH" | "CARD" | "MOMO";
+type PaymentMethod = "CASH" | "CARD" | "MOBILE_MONEY" | "CREDIT" | "SPLIT";
 type Toast = { type: "success" | "error"; message: string } | null;
 type ViewMode = "grid" | "list";
 
@@ -61,7 +61,9 @@ const PAYMENT_OPTIONS: {
 }[] = [
   { value: "CASH", label: "Cash", icon: Banknote },
   { value: "CARD", label: "Card", icon: CreditCard },
-  { value: "MOMO", label: "MoMo", icon: Smartphone },
+  { value: "MOBILE_MONEY", label: "Mobile Money", icon: Smartphone },
+  { value: "CREDIT", label: "Credit", icon: Receipt },
+  { value: "SPLIT", label: "Split", icon: ShoppingBag },
 ];
 
 // Get unique categories from products
@@ -78,6 +80,9 @@ export default function POSPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
   const [amountPaid, setAmountPaid] = useState<string>("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [mobileMoneyProvider, setMobileMoneyProvider] = useState("MTN MoMo");
+  const [splitPayments, setSplitPayments] = useState({ CASH: "", MOBILE_MONEY: "", CARD: "" });
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
   const [showReceipt, setShowReceipt] = useState<string | null>(null);
@@ -97,6 +102,8 @@ export default function POSPage() {
   const [channel, setChannel] = useState<string | null>(null);
   const [addProductOpen, setAddProductOpen] = useState(false);
   const [unknownBarcode, setUnknownBarcode] = useState("");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [activeBranchName, setActiveBranchName] = useState("");
   const productsRef = useRef(products);
   productsRef.current = products;
 
@@ -104,6 +111,17 @@ export default function POSPage() {
   useEffect(() => {
     setChannel(localStorage.getItem(CHANNEL_STORAGE_KEY));
   }, []);
+
+  useEffect(() => {
+    const syncBranchName = () => {
+      const selectedId = localStorage.getItem("activeBranchId");
+      const selected = me?.organization.branches?.find((branch) => branch.id === selectedId);
+      setActiveBranchName(selected?.name || me?.branch?.name || "Selected branch");
+    };
+    syncBranchName();
+    window.addEventListener("storeroom:branch-change", syncBranchName);
+    return () => window.removeEventListener("storeroom:branch-change", syncBranchName);
+  }, [me]);
 
   // Load saved view preference from localStorage
   useEffect(() => {
@@ -142,8 +160,11 @@ export default function POSPage() {
       ? `Coupon ${pricing.couponCode}`
       : "Discount";
   const paid = parseFloat(amountPaid) || 0;
+  const splitPaid =
+    Object.values(splitPayments).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const checkoutPaid = paymentMethod === "CREDIT" ? 0 : paymentMethod === "SPLIT" ? splitPaid : paid;
   const change = paid >= total ? paid - total : 0;
-  const isChargeDisabled = cart.length === 0 || paid < total || total === 0;
+  const isChargeDisabled = cart.length === 0 || total === 0;
 
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ type, message });
@@ -177,6 +198,13 @@ export default function POSPage() {
   const removeItem = (productId: string) =>
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
 
+  const scanFeedback = (successful: boolean) => {
+    beep(successful ? "ok" : "error");
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      navigator.vibrate(successful ? 70 : [45, 30, 45]);
+    }
+  };
+
   // Called for every scan: this device's camera, a paired phone, or a USB scanner
   const handleScan = async (raw: string) => {
     const code = raw.trim();
@@ -189,27 +217,31 @@ export default function POSPage() {
         );
         const found = response.data as Product;
         if (found.quantity <= 0) {
-          beep("error");
+          scanFeedback(false);
           showToast("error", `${found.name} is out of stock`);
           return;
         }
         addToCart(found);
-        beep("ok");
+        scanFeedback(true);
         showToast("success", `Added ${found.name}`);
-      } catch {
-        beep("error");
-        setUnknownBarcode(code);
-        showToast("error", `No product found for "${code}"`);
+      } catch (err) {
+        scanFeedback(false);
+        if ((err as Error & { status?: number }).status === 404) {
+          setUnknownBarcode(code);
+          showToast("error", `No product found for "${code}"`);
+        } else {
+          showToast("error", err instanceof Error ? err.message : "Barcode lookup failed");
+        }
       }
       return;
     }
     if (product.quantity <= 0) {
-      beep("error");
+      scanFeedback(false);
       showToast("error", `${product.name} is out of stock`);
       return;
     }
     addToCart(product);
-    beep("ok");
+    scanFeedback(true);
     showToast("success", `Added ${product.name}`);
   };
 
@@ -300,8 +332,37 @@ export default function POSPage() {
     }
   };
 
-  const handleCharge = async () => {
+  const handleCharge = () => {
     if (isChargeDisabled) return;
+    setCheckoutOpen(true);
+    if (paymentMethod === "CASH" && !amountPaid) setAmountPaid(total.toFixed(2));
+    if (paymentMethod === "MOBILE_MONEY" || paymentMethod === "CARD") {
+      setAmountPaid(total.toFixed(2));
+    }
+    if (paymentMethod === "CREDIT") setAmountPaid("0");
+  };
+
+  const submitSale = async () => {
+    const splitLines = Object.entries(splitPayments)
+      .filter(([, value]) => Number(value) > 0)
+      .map(([method, value]) => ({ method, amount: Number(value) }));
+    const paidAmount = paymentMethod === "CREDIT"
+      ? 0
+      : paymentMethod === "SPLIT"
+        ? splitLines.reduce((sum, line) => sum + line.amount, 0)
+        : paid;
+    if (paymentMethod === "CASH" && paidAmount < total) {
+      showToast("error", "Cash received must cover the sale total");
+      return;
+    }
+    if (paymentMethod === "SPLIT" && !splitLines.length) {
+      showToast("error", "Enter at least one payment amount");
+      return;
+    }
+    if (paidAmount < total && !customerName.trim()) {
+      showToast("error", "Customer name is required for a credit balance");
+      return;
+    }
     setLoading(true);
     try {
       const response = await apiRequest("/sales", {
@@ -312,7 +373,12 @@ export default function POSPage() {
             quantity: i.quantity,
           })),
           paymentMethod,
-          amountPaid: paid,
+          amountPaid: paidAmount,
+          paymentReference:
+            paymentMethod === "MOBILE_MONEY"
+              ? `${mobileMoneyProvider}${paymentReference ? `: ${paymentReference}` : ""}`
+              : paymentReference || undefined,
+          payments: paymentMethod === "SPLIT" ? splitLines : undefined,
           customerPhone: customerPhone || undefined,
           customerName: customerName || undefined,
           couponCode: discount?.couponCode,
@@ -323,6 +389,9 @@ export default function POSPage() {
       clearCart();
       setShowReceipt(saleId);
       setCartOpen(false);
+      setCheckoutOpen(false);
+      setPaymentReference("");
+      setSplitPayments({ CASH: "", MOBILE_MONEY: "", CARD: "" });
       showToast("success", "Sale completed! Receipt is ready.");
 
       if (receiptTimeout) {
@@ -473,7 +542,7 @@ export default function POSPage() {
           </div>
 
           {/* Product area */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-4 pb-24 lg:pb-4">
             {viewMode === "grid" ? (
               <ProductGrid
                 products={filteredProducts}
@@ -519,6 +588,115 @@ export default function POSPage() {
           />
         </div>
       </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-zinc-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
+        <div className="min-w-0">
+          <p className="truncate text-xs text-zinc-500">{activeBranchName} · {cart.reduce((sum, item) => sum + item.quantity, 0)} items</p>
+          <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">GHS {total.toFixed(2)}</p>
+        </div>
+        <Button
+          onClick={() => setCartOpen(true)}
+          disabled={cart.length === 0}
+          className="bg-orange-500 text-white hover:bg-orange-600"
+        >
+          View Cart / Charge
+        </Button>
+      </div>
+
+      {checkoutOpen && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl dark:bg-zinc-950">
+            <div className="mb-4 flex items-start justify-between">
+              <div>
+                <h2 className="text-lg font-semibold">Checkout</h2>
+                <p className="text-sm text-zinc-500">Total due: GHS {total.toFixed(2)}</p>
+              </div>
+              <button onClick={() => setCheckoutOpen(false)} aria-label="Close checkout" className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {PAYMENT_OPTIONS.map(({ value, label, icon: Icon }) => (
+                <button
+                  type="button"
+                  key={value}
+                  onClick={() => {
+                    setPaymentMethod(value);
+                    if (value === "CREDIT") setAmountPaid("0");
+                    else if (value !== "SPLIT") setAmountPaid(total.toFixed(2));
+                  }}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-xs font-semibold ${
+                    paymentMethod === value
+                      ? "border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-300"
+                      : "border-zinc-200 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />{label}
+                </button>
+              ))}
+            </div>
+
+            {paymentMethod === "CASH" && (
+              <div className="mt-4 space-y-3">
+                <label className="block text-xs font-medium text-zinc-500">Cash received (GHS)</label>
+                <Input type="number" min="0" step="0.01" value={amountPaid} onChange={(event) => setAmountPaid(event.target.value)} />
+                <div className="grid grid-cols-3 gap-2">
+                  {[["Exact", total], ["GHS 10", 10], ["GHS 20", 20], ["GHS 50", 50], ["GHS 100", 100], ["GHS 200", 200]].map(([label, amount]) => (
+                    <Button key={String(label)} type="button" variant="outline" onClick={() => setAmountPaid(Number(amount).toFixed(2))}>{label}</Button>
+                  ))}
+                </div>
+                <p className="text-sm font-semibold text-emerald-600">Change due: GHS {Math.max(0, paid - total).toFixed(2)}</p>
+              </div>
+            )}
+
+            {(paymentMethod === "MOBILE_MONEY" || paymentMethod === "CARD") && (
+              <div className="mt-4 space-y-3">
+                {paymentMethod === "MOBILE_MONEY" && (
+                  <select className="h-9 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900" value={mobileMoneyProvider} onChange={(event) => setMobileMoneyProvider(event.target.value)}>
+                    <option>MTN MoMo</option>
+                    <option>Telecel Cash</option>
+                    <option>AT Money</option>
+                  </select>
+                )}
+                <Input type="number" min="0" step="0.01" aria-label="Amount paid" value={amountPaid} onChange={(event) => setAmountPaid(event.target.value)} placeholder="Amount received (GHS)" />
+                <Input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} placeholder="Transaction reference (optional)" />
+              </div>
+            )}
+
+            {paymentMethod === "SPLIT" && (
+              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                {(["CASH", "MOBILE_MONEY", "CARD"] as const).map((method) => (
+                  <label key={method} className="text-xs text-zinc-500">
+                    {method === "MOBILE_MONEY" ? "Mobile Money" : method}
+                    <Input className="mt-1" type="number" min="0" step="0.01" value={splitPayments[method]} onChange={(event) => setSplitPayments((current) => ({ ...current, [method]: event.target.value }))} />
+                  </label>
+                ))}
+                <p className="text-sm font-semibold sm:col-span-3">Paid: GHS {Object.values(splitPayments).reduce((sum, value) => sum + (Number(value) || 0), 0).toFixed(2)}</p>
+              </div>
+            )}
+
+            {(paymentMethod === "CREDIT" || checkoutPaid < total) && (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <Input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Customer name *" required />
+                <Input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="Customer phone" />
+              </div>
+            )}
+
+            <Button
+              onClick={submitSale}
+              disabled={
+                loading ||
+                (paymentMethod === "CASH" && checkoutPaid < total) ||
+                ((paymentMethod === "CREDIT" || checkoutPaid < total) && !customerName.trim()) ||
+                (paymentMethod === "SPLIT" && splitPaid <= 0)
+              }
+              className="mt-5 h-11 w-full bg-orange-500 font-semibold text-white hover:bg-orange-600"
+            >
+              {loading ? "Processing..." : paymentMethod === "CREDIT" ? "Record Credit Sale" : "Complete Sale"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <ScanModal
         open={scanOpen}

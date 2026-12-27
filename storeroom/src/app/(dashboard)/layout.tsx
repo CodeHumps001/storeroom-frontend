@@ -9,6 +9,8 @@ import Sidebar from "@/components/shared/sidebar";
 import { useMe } from "@/hooks/Useme";
 import WhatsAppSupport from "@/components/shared/WhatsAppSupport";
 import AuthGuard from "@/components/auth/AuthGuard";
+import BranchSwitcher from "@/components/shared/BranchSwitcher";
+import NotificationBell from "@/components/shared/NotificationBell";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -100,6 +102,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           </h2>
 
           <div className="ml-auto flex items-center gap-3">
+            <BranchSwitcher allowAll />
+            <NotificationBell />
             {me && (
               <>
                 <div className="hidden items-center gap-1.5 sm:flex">

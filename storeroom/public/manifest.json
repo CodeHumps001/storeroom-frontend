@@ -1,10 +1,10 @@
 {
-  "name": "Storeroom",
+  "name": "Storeroom POS & Inventory",
   "short_name": "Storeroom",
-  "description": "Smart Inventory & POS Management System for African Businesses",
-  "start_url": "/",
+  "description": "Inventory and point of sale for Ghanaian shops.",
+  "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#09090b",
+  "background_color": "#ffffff",
   "theme_color": "#f97316",
   "icons": [
     {

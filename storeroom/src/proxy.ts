@@ -20,7 +20,7 @@ function readPayload(token: string): { role?: string; exp?: number } | null {
   }
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const token = request.cookies.get("token")?.value;
   const payload = token ? readPayload(token) : null;
@@ -70,5 +70,6 @@ export const config = {
     "/credits/:path*",
     "/pos/:path*",
     "/scan/:path*",
+    "/super-admin/:path*",
   ],
 };

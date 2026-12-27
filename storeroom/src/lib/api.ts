@@ -18,6 +18,13 @@ const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
       Authorization: `Bearer ${token}`,
     };
   }
+  const activeBranchId = localStorage.getItem("activeBranchId");
+  if (activeBranchId) {
+    options.headers = {
+      ...options.headers,
+      "X-Branch-Id": activeBranchId,
+    };
+  }
 
   const response = await fetch(url, options);
 
@@ -33,7 +40,11 @@ const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
       }
     }
 
-    throw new Error(error.message || "Something went wrong");
+    const requestError = new Error(error.message || "Something went wrong") as Error & {
+      status: number;
+    };
+    requestError.status = response.status;
+    throw requestError;
   }
 
   return response.json();

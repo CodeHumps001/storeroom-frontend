@@ -84,9 +84,10 @@ export default function ProductsPage() {
 
   // Check if user is on FREE plan with expired trial
   const isFreeRestricted =
-    me?.organization?.plan === "FREE" && !me?.trial?.isActive;
+    me?.entitlements?.effectivePlan === "FREE" ||
+    (me?.organization?.plan === "FREE" && !me?.trial?.isActive);
   const currentProductCount = products.length;
-  const productLimit = 50;
+  const productLimit = me?.entitlements?.productLimit ?? 50;
   const remainingProducts = productLimit - currentProductCount;
   const isLimitReached =
     isFreeRestricted && currentProductCount >= productLimit;
@@ -119,6 +120,10 @@ export default function ProductsPage() {
       setSearchTerm(barcode);
       showToast("success", `Found "${response.data.name}"`);
     } catch (err: any) {
+      if (err?.status !== 404) {
+        showToast("error", err.message || "Barcode lookup failed");
+        return;
+      }
       setInitialBarcode(barcode);
       setIsOpen(true);
       showToast("error", err.message || `No product found for "${barcode}"`);

@@ -4,6 +4,9 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { LogOut, ScanLine, ShoppingBag, Smartphone } from "lucide-react";
 import { deleteToken } from "@/lib/auth";
+import BranchSwitcher from "@/components/shared/BranchSwitcher";
+import NotificationBell from "@/components/shared/NotificationBell";
+import Link from "next/link";
 
 interface PosHeaderProps {
   me: {
@@ -75,10 +78,21 @@ export default function PosHeader({
 
       {/* Right: actions */}
       <div className="flex shrink-0 items-center gap-2">
+        <BranchSwitcher />
+        <NotificationBell />
         {me && (
           <span className="hidden max-w-[180px] truncate text-xs text-zinc-500 dark:text-zinc-400 lg:block">
             {me.name} · {me.role}
           </span>
+        )}
+        {(me?.role === "OWNER" || me?.role === "BRANCH_MANAGER") && (
+          <Link
+            href="/dashboard"
+            className={`${outlineBtn} hidden md:flex`}
+            aria-label="Back to dashboard"
+          >
+            Dashboard
+          </Link>
         )}
 
         <button onClick={onScan} className={outlineBtn} aria-label="Scan products">

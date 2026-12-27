@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { deleteToken } from "@/lib/auth";
 import Image from "next/image";
+import { useMe } from "@/hooks/Useme";
 
 interface NavItem {
   href: string;
@@ -26,6 +27,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/pos", label: "Open POS", icon: ShoppingCart },
   { href: "/products", label: "Products", icon: Package },
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/sales", label: "Sales", icon: ShoppingCart },
@@ -43,6 +45,7 @@ interface SidebarProps {
 export default function Sidebar({ onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { me } = useMe();
 
   const handleLogout = () => {
     deleteToken();
@@ -84,7 +87,12 @@ export default function Sidebar({ onClose }: SidebarProps) {
           Menu
         </p>
         <div className="space-y-0.5">
-          {navItems.map((item) => {
+          {(me?.role === "CASHIER"
+            ? navItems.filter((item) => item.href === "/pos")
+            : me?.role === "SUPER_ADMIN"
+              ? [{ href: "/super-admin", label: "Platform Admin", icon: LayoutDashboard }]
+              : navItems
+          ).map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (

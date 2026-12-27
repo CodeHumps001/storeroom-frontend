@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -27,6 +27,7 @@ import apiRequest from "@/lib/api";
 import Link from "next/link";
 import PlanBadge from "@/components/shared/PlanBadge";
 import { usePayment } from "@/hooks/usePayment";
+import DashboardCharts, { DashboardAnalytics } from "@/components/dashboard/DashboardCharts";
 
 interface Sale {
   id: string;
@@ -72,6 +73,9 @@ interface UserData {
 }
 
 export default function DashboardPage() {
+  const [chartDays, setChartDays] = useState<7 | 30 | 90>(7);
+  const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
+  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserData | null>(null);
@@ -89,20 +93,25 @@ export default function DashboardPage() {
       setLoading(true);
       setError(null);
 
-      const [userRes, salesRes, productsRes, lowStockRes, topProductsRes] =
+      const [userRes, salesRes, productsRes, lowStockRes] =
         await Promise.all([
           apiRequest("/auth/me"),
           apiRequest("/sales"),
           apiRequest("/products"),
           apiRequest("/reports/low-stock"),
-          apiRequest("/reports/top-products"),
         ]);
 
       const userData = userRes.data;
       const sales: Sale[] = salesRes.data || [];
       const products = productsRes.data || [];
       const lowStockItems: LowStockItem[] = lowStockRes.data || [];
-      const topProducts: TopProductItem[] = topProductsRes.data || [];
+      let topProducts: TopProductItem[] = [];
+      try {
+        const topProductsRes = await apiRequest("/reports/top-products");
+        topProducts = topProductsRes.data || [];
+      } catch {
+        topProducts = [];
+      }
 
       const totalRevenue = sales.reduce((sum, s) => sum + s.totalAmount, 0);
       const recentSales = [...sales].reverse().slice(0, 5);
@@ -126,6 +135,30 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchDashboardData();
   }, []);
+
+  const fetchAnalytics = useCallback(async () => {
+    try {
+      const response = await apiRequest(`/reports/dashboard?days=${chartDays}`);
+      setAnalytics(response.data);
+      setAnalyticsError(null);
+    } catch (err) {
+      setAnalytics(null);
+      setAnalyticsError(err instanceof Error ? err.message : "Analytics are unavailable");
+    }
+  }, [chartDays]);
+
+  useEffect(() => {
+    void fetchAnalytics();
+  }, [fetchAnalytics]);
+
+  useEffect(() => {
+    const handleBranchChange = () => {
+      void fetchDashboardData();
+      void fetchAnalytics();
+    };
+    window.addEventListener("storeroom:branch-change", handleBranchChange);
+    return () => window.removeEventListener("storeroom:branch-change", handleBranchChange);
+  }, [fetchAnalytics]);
 
   const formatGHS = (amount: number) =>
     new Intl.NumberFormat("en-GH", {
@@ -327,6 +360,13 @@ export default function DashboardPage() {
           </Card>
         ))}
       </div>
+
+      <DashboardCharts
+        data={analytics}
+        days={chartDays}
+        onDaysChange={setChartDays}
+        error={analyticsError}
+      />
 
       {/* Middle Row */}
       <div className="grid gap-6 lg:grid-cols-2">
