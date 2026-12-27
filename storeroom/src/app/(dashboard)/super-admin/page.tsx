@@ -114,16 +114,17 @@ export default function SuperAdminPage() {
   ] : [];
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-7 pb-10">
       <div>
-        <h1 className="text-2xl font-semibold">Super Admin</h1>
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-orange-600">Platform control center</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">Super Admin</h1>
         <p className="mt-1 text-sm text-zinc-500">Storeroom platform operations and plan controls.</p>
       </div>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {statCards.map(({ title, value, icon: Icon }) => (
-          <Card key={title} className="border-zinc-200 dark:border-zinc-800">
+          <Card key={title} className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <CardContent className="flex items-center justify-between p-5">
               <div><p className="text-xs uppercase tracking-wide text-zinc-500">{title}</p><p className="mt-1 text-xl font-semibold">{value}</p></div>
               <Icon className="h-5 w-5 text-orange-500" />
@@ -133,7 +134,7 @@ export default function SuperAdminPage() {
       </div>
 
       {overview?.recentSignups.length ? (
-        <Card className="border-zinc-200 dark:border-zinc-800">
+        <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
           <CardHeader><CardTitle className="text-base">Recent signups</CardTitle></CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {overview.recentSignups.map((signup) => (
@@ -145,7 +146,7 @@ export default function SuperAdminPage() {
         </Card>
       ) : null}
 
-      <Card className="border-zinc-200 dark:border-zinc-800">
+      <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
         <CardHeader><CardTitle className="text-base">Stores</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="relative max-w-sm">
@@ -154,12 +155,12 @@ export default function SuperAdminPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[950px] text-left text-xs">
-              <thead className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
+              <thead className="border-b border-zinc-200 bg-zinc-50/80 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70">
                 <tr>{["Store / Owner", "Location", "Plan", "Branches", "Products", "Sales volume", "Created", "Actions"].map((heading) => <th key={heading} className="px-3 py-2 font-semibold">{heading}</th>)}</tr>
               </thead>
               <tbody>
                 {stores.map((store) => (
-                  <tr key={store.id} className="border-b border-zinc-100 align-top dark:border-zinc-800">
+                  <tr key={store.id} className="border-b border-zinc-100 align-top transition-colors hover:bg-orange-50/30 dark:border-zinc-800 dark:hover:bg-zinc-900/60">
                     <td className="px-3 py-3"><p className="font-semibold">{store.name}</p><p className="text-zinc-500">{store.owner?.email || store.contact}</p></td>
                     <td className="px-3 py-3">{store.location}</td>
                     <td className="px-3 py-3">{store.plan} · {store.subscriptionStatus}{store.isSuspended ? " · Suspended" : ""}<p className="text-zinc-500">{store.trialEnd ? `Trial to ${new Date(store.trialEnd).toLocaleDateString()}` : ""}</p></td>
@@ -185,7 +186,7 @@ export default function SuperAdminPage() {
       </Card>
 
       {config && (
-        <Card className="border-zinc-200 dark:border-zinc-800">
+        <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
           <CardHeader><CardTitle className="text-base">Dynamic pricing &amp; limits</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={saveConfig} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

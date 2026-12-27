@@ -214,15 +214,14 @@ export default function DashboardPage() {
   }
 
   const lowStockCount = data.lowStockItems.length;
-  const isFreePlan = user?.organization?.plan === "FREE";
 
   return (
     <div className="space-y-6 pb-10">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">Dashboard</h1>
         <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-          Here's what's happening with your business.
+          Here&apos;s what&apos;s happening with your business.
         </p>
       </div>
 
@@ -236,7 +235,7 @@ export default function DashboardPage() {
           const isFreePlan = user.organization?.plan === "FREE";
 
           return (
-            <Card className="border-orange-200 bg-gradient-to-r from-orange-50 to-white dark:border-orange-800 dark:from-orange-950/20 dark:to-zinc-950">
+            <Card className="rounded-3xl border-orange-200/80 bg-gradient-to-r from-orange-50 to-white shadow-sm dark:border-orange-800 dark:from-orange-950/20 dark:to-zinc-950">
               <CardContent className="flex flex-col items-center justify-between gap-4 p-4 sm:flex-row">
                 <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
                   <div className="rounded-full bg-orange-100 p-2 dark:bg-orange-900/30">
@@ -341,8 +340,8 @@ export default function DashboardPage() {
                 : "text-zinc-900 dark:text-zinc-100",
           },
         ].map(({ label, value, icon: Icon, bg, color, valueColor }) => (
-          <Card key={label} className="border-zinc-200 dark:border-zinc-800">
-            <CardContent className="flex items-center justify-between p-6">
+          <Card key={label} className="rounded-3xl border-zinc-200/80 bg-white shadow-[0_14px_38px_-32px_rgba(15,23,42,.35)] dark:border-zinc-800 dark:bg-zinc-950">
+            <CardContent className="flex items-center justify-between p-5 sm:p-6">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                   {label}
@@ -353,7 +352,7 @@ export default function DashboardPage() {
                   {value}
                 </p>
               </div>
-              <div className={`rounded-lg p-3 ${bg}`}>
+              <div className={`rounded-2xl p-3 ${bg}`}>
                 <Icon className={`h-5 w-5 ${color}`} />
               </div>
             </CardContent>
@@ -371,7 +370,7 @@ export default function DashboardPage() {
       {/* Middle Row */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent Sales */}
-        <Card className="border-zinc-200 dark:border-zinc-800">
+        <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div>
               <CardTitle className="text-base font-semibold">
@@ -434,7 +433,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Low Stock */}
-        <Card className="border-zinc-200 dark:border-zinc-800">
+        <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div>
               <div className="flex items-center gap-2">
@@ -512,7 +511,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Top Products */}
-      <Card className="border-zinc-200 dark:border-zinc-800">
+      <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <div className="flex items-center gap-2">
             <div className="rounded-md bg-orange-50 p-1.5 dark:bg-orange-950/20">

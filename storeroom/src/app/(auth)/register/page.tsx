@@ -156,12 +156,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-white text-black dark:bg-black dark:text-white">
+    <main className="min-h-screen bg-[#fbfaf8] text-slate-950">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
         {/* LEFT SIDE - Hidden on mobile */}
-        <section className="relative hidden overflow-hidden border-r border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 lg:flex">
-          <div className="absolute inset-0 opacity-40 dark:opacity-20">
-            <div className="h-full w-full bg-[linear-gradient(to_right,#f9731610_1px,transparent_1px),linear-gradient(to_bottom,#f9731610_1px,transparent_1px)] bg-[size:6rem_6rem]" />
+        <section className="relative hidden overflow-hidden border-r border-white/10 bg-[#211d19] text-white lg:flex">
+          <div className="absolute inset-0 opacity-30">
+            <div className="h-full w-full bg-[linear-gradient(to_right,#f9731620_1px,transparent_1px),linear-gradient(to_bottom,#f9731620_1px,transparent_1px)] bg-[size:6rem_6rem]" />
           </div>
           <div className="absolute left-20 top-20 h-72 w-72 rounded-full bg-orange-500/10 blur-3xl" />
 
@@ -172,44 +172,43 @@ export default function RegisterPage() {
                   src="/logo.jpeg"
                   alt="Storeroom Logo"
                   fill
+                  sizes="48px"
                   className="object-cover"
                 />
               </div>
               <div>
                 <h1 className="text-xl font-bold tracking-tight">
-                  <span className="text-black dark:text-white">Store</span>
+                  <span className="text-white">Store</span>
                   <span className="text-orange-500">room</span>
                 </h1>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  Smart Inventory Management
+                <p className="text-sm text-white/55">
+                  Retail, made clearer
                 </p>
               </div>
             </div>
 
             <div className="max-w-xl">
-              <div className="mb-6 inline-flex items-center rounded-full border border-orange-500/20 bg-orange-500/10 px-4 py-2 text-sm font-medium text-orange-600 dark:text-orange-400">
+              <div className="mb-6 inline-flex items-center rounded-full border border-orange-300/20 bg-orange-500/10 px-4 py-2 text-sm font-semibold text-orange-300">
                 Start Your Free Trial
               </div>
-              <h2 className="text-5xl font-black leading-[1.1] tracking-tight">
-                Get started with
-                <span className="text-orange-500"> Storeroom</span>
+              <h2 className="text-5xl font-black leading-[1.05] tracking-tight">
+                Bring your shop into focus with
+                <span className="text-orange-500"> Storeroom.</span>
               </h2>
-              <p className="mt-6 max-w-md text-base text-zinc-600 dark:text-zinc-400">
-                Join thousands of businesses managing their inventory
-                efficiently.
+              <p className="mt-6 max-w-md text-base leading-7 text-white/65">
+                Keep stock, sales, and your team in sync with one simple retail workspace.
               </p>
             </div>
 
-            <div className="flex items-center gap-6 text-sm">
-              <p className="text-zinc-500">✓ 14-day free trial</p>
-              <p className="text-zinc-500">✓ No credit card</p>
-              <p className="text-zinc-500">✓ Cancel anytime</p>
+            <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-5">
+              <p className="text-sm font-semibold text-white/90">Built around the real work of retail.</p>
+              <p className="mt-2 text-xs leading-5 text-white/60">Keep sales, stock, and your team in sync from one place.</p>
             </div>
           </div>
         </section>
 
         {/* RIGHT SIDE - Compact Multi-step Form */}
-        <section className="flex items-center justify-center bg-white p-4 sm:p-6 dark:bg-black">
+        <section className="flex items-center justify-center bg-[#fbfaf8] p-4 sm:p-6">
           <div className="w-full max-w-md">
             {/* Mobile Logo */}
             <div className="mb-6 flex items-center justify-start gap-3 lg:hidden">
@@ -218,12 +217,13 @@ export default function RegisterPage() {
                   src="/logo.jpeg"
                   alt="Storeroom Logo"
                   fill
+                  sizes="40px"
                   className="object-cover"
                 />
               </div>
               <div>
                 <h1 className="text-lg font-bold">
-                  <span className="text-black dark:text-white">Store</span>
+                  <span className="text-slate-950">Store</span>
                   <span className="text-orange-500">room</span>
                 </h1>
                 <p className="text-xs text-zinc-500">Create Account</p>
@@ -273,7 +273,7 @@ export default function RegisterPage() {
             </div>
 
             {/* Form Card */}
-            <Card className="border border-zinc-200 bg-white/80 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/80">
+            <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-[0_24px_70px_-45px_rgba(15,23,42,.35)]">
               <CardContent className="p-6">
                 <form onSubmit={registerHandler}>
                   {/* Step 1 - Organization Details */}
@@ -387,7 +387,7 @@ export default function RegisterPage() {
                       <Button
                         type="button"
                         onClick={nextStep}
-                        className="mt-2 h-10 w-full rounded-lg bg-black text-sm font-semibold text-white transition-all hover:bg-orange-500 dark:bg-white dark:text-black dark:hover:bg-orange-500"
+                        className="mt-2 h-11 w-full rounded-xl bg-orange-500 text-sm font-semibold text-white transition-all hover:bg-orange-600"
                       >
                         Continue →
                       </Button>
@@ -504,7 +504,7 @@ export default function RegisterPage() {
                         <Button
                           type="submit"
                           disabled={loading}
-                          className="h-10 flex-1 rounded-lg bg-black text-sm font-semibold text-white transition-all hover:bg-orange-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-white dark:text-black dark:hover:bg-orange-500"
+                          className="h-11 flex-1 rounded-xl bg-orange-500 text-sm font-semibold text-white transition-all hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {loading ? "Creating..." : "Create Account"}
                         </Button>

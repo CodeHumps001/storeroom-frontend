@@ -23,7 +23,7 @@ interface PosHeaderProps {
 
 // Square icon buttons on phones, icon + label from the sm breakpoint up
 const outlineBtn =
-  "flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-700 transition-colors hover:border-orange-400 hover:text-orange-500 dark:border-zinc-700 dark:text-zinc-300 sm:w-auto sm:px-3";
+  "flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 transition-all hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 sm:w-auto sm:px-3";
 
 export default function PosHeader({
   me,
@@ -47,11 +47,11 @@ export default function PosHeader({
   };
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white px-3 dark:border-zinc-800 dark:bg-zinc-950 sm:px-4">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 bg-white/95 px-3 shadow-[0_8px_24px_-22px_rgba(15,23,42,.35)] backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/95 sm:px-5">
       {/* Left: brand + shop name (min-w-0 lets it shrink instead of pushing buttons off-screen) */}
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex shrink-0 items-center gap-2">
-          <div className="relative h-7 w-7 overflow-hidden rounded-md">
+          <div className="relative h-8 w-8 overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5">
             <Image
               src="/logo.jpeg"
               alt="Storeroom Logo"
@@ -59,7 +59,7 @@ export default function PosHeader({
               className="object-cover"
             />
           </div>
-          <span className="text-sm font-semibold">
+          <span className="text-sm font-extrabold tracking-tight">
             <span className="text-black dark:text-white">Store</span>
             <span className="text-orange-500">room</span>
             <span className="ml-1 text-xs font-normal text-zinc-500">POS</span>
@@ -114,7 +114,7 @@ export default function PosHeader({
 
         <button
           onClick={onOpenCart}
-          className="relative flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-black text-xs font-medium text-white sm:w-auto sm:px-3 lg:hidden"
+          className="relative flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-orange-500 text-xs font-bold text-white shadow-sm transition hover:bg-orange-600 sm:w-auto sm:px-3 lg:hidden"
           aria-label="Open cart"
         >
           <ShoppingBag className="h-4 w-4" />

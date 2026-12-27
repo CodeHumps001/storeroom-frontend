@@ -412,7 +412,7 @@ export default function POSPage() {
 
   if (productsLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-900">
+      <div className="flex h-screen items-center justify-center bg-[#f7f6f3] dark:bg-zinc-900">
         <div className="text-center">
           <div className="mb-4 inline-flex h-12 w-12 animate-spin items-center justify-center rounded-full border-4 border-orange-500 border-t-transparent" />
           <p className="text-sm text-zinc-500">Loading POS...</p>
@@ -422,11 +422,11 @@ export default function POSPage() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-zinc-50 dark:bg-zinc-900">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#f7f6f3] dark:bg-zinc-900">
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed right-4 top-4 z-[70] flex items-center gap-3 rounded-xl border px-4 py-3 shadow-xl ${
+          className={`fixed right-4 top-4 z-[70] flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl ${
             toast.type === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
               : "border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200"
@@ -465,7 +465,7 @@ export default function POSPage() {
         {/* Left — Products */}
         <div className="flex flex-1 flex-col overflow-hidden">
           {/* Search + Category Tabs + View Toggle */}
-          <div className="shrink-0 border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="shrink-0 border-b border-zinc-200/80 bg-white px-4 py-4 shadow-[0_8px_24px_-24px_rgba(15,23,42,.35)] dark:border-zinc-800 dark:bg-zinc-950">
             {/* Search Bar */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
@@ -482,7 +482,7 @@ export default function POSPage() {
                     setSearchTerm("");
                   }
                 }}
-                className="h-9 pl-9 text-sm"
+                className="h-11 rounded-xl border-zinc-200 bg-[#fbfaf8] pl-10 text-sm shadow-inner shadow-black/[0.015] focus-visible:border-orange-400 focus-visible:ring-orange-100"
               />
               {searchTerm && (
                 <button
@@ -516,7 +516,7 @@ export default function POSPage() {
               <p className="text-xs text-zinc-400">
                 {filteredProducts.length} of {products.length} products
               </p>
-              <div className="flex gap-1 rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700">
+              <div className="flex gap-1 rounded-xl border border-zinc-200/80 bg-zinc-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
                 <button
                   onClick={() => handleViewModeChange("grid")}
                   className={`rounded-md p-1.5 transition-all ${
@@ -542,7 +542,7 @@ export default function POSPage() {
           </div>
 
           {/* Product area */}
-          <div className="flex-1 overflow-y-auto p-4 pb-24 lg:pb-4">
+          <div className="flex-1 overflow-y-auto p-4 pb-24 lg:p-5 lg:pb-5">
             {viewMode === "grid" ? (
               <ProductGrid
                 products={filteredProducts}
@@ -558,7 +558,7 @@ export default function POSPage() {
         </div>
 
         {/* Right — Cart (desktop) */}
-        <div className="hidden w-80 shrink-0 flex-col border-l border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 lg:flex xl:w-96">
+        <div className="hidden w-80 shrink-0 flex-col border-l border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-950 lg:flex xl:w-96">
           <CartPanel
             cart={cart}
             total={total}
@@ -589,7 +589,7 @@ export default function POSPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-zinc-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-zinc-200/80 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_30px_-28px_rgba(15,23,42,.6)] backdrop-blur-xl lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
         <div className="min-w-0">
           <p className="truncate text-xs text-zinc-500">{activeBranchName} · {cart.reduce((sum, item) => sum + item.quantity, 0)} items</p>
           <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">GHS {total.toFixed(2)}</p>
@@ -605,7 +605,7 @@ export default function POSPage() {
 
       {checkoutOpen && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4">
-          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl dark:bg-zinc-950">
+          <div           className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] dark:bg-zinc-950">
             <div className="mb-4 flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-semibold">Checkout</h2>
@@ -743,7 +743,7 @@ export default function POSPage() {
             className="absolute inset-0 bg-black/50"
             onClick={() => setCartOpen(false)}
           />
-          <div className="absolute bottom-0 left-0 right-0 flex max-h-[90vh] flex-col rounded-t-2xl bg-white dark:bg-zinc-950">
+          <div className="absolute bottom-0 left-0 right-0 flex h-[min(90vh,760px)] flex-col rounded-t-[28px] bg-white shadow-2xl dark:bg-zinc-950">
             <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
               <h2 className="font-semibold">Current Order</h2>
               <button

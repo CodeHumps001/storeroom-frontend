@@ -24,7 +24,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-white text-black dark:bg-black dark:text-white">
+    <main className="min-h-screen bg-[#fbfaf8] text-slate-950">
       <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
         {/* LEFT SIDE */}
         <section
@@ -33,16 +33,15 @@ export default function LoginPage() {
             hidden
             overflow-hidden
             border-r
-            border-zinc-200
-            bg-zinc-50
-            dark:border-zinc-800
-            dark:bg-zinc-950
+            border-white/10
+            bg-[#211d19]
+            text-white
             lg:flex
           "
         >
           {/* GRID BACKGROUND */}
-          <div className="absolute inset-0 opacity-40 dark:opacity-20">
-            <div className="h-full w-full bg-[linear-gradient(to_right,#f9731610_1px,transparent_1px),linear-gradient(to_bottom,#f9731610_1px,transparent_1px)] bg-[size:6rem_6rem]" />
+          <div className="absolute inset-0 opacity-30">
+            <div className="h-full w-full bg-[linear-gradient(to_right,#f9731620_1px,transparent_1px),linear-gradient(to_bottom,#f9731620_1px,transparent_1px)] bg-[size:6rem_6rem]" />
           </div>
 
           {/* ORANGE BLUR */}
@@ -56,16 +55,17 @@ export default function LoginPage() {
                   src="/logo.jpeg"
                   alt="Storeroom Logo"
                   fill
+                  sizes="48px"
                   className="object-cover"
                 />
               </div>
               <div>
                 <h1 className="text-xl font-bold tracking-tight">
-                  <span className="text-black dark:text-white">Store</span>
+                  <span className="text-white">Store</span>
                   <span className="text-orange-500">room</span>
                 </h1>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  Smart Inventory Management
+                <p className="text-sm text-white/55">
+                  Retail, made clearer
                 </p>
               </div>
             </div>
@@ -94,15 +94,13 @@ export default function LoginPage() {
 
               <h2
                 className="
-        text-6xl
+        text-5xl
         font-black
         leading-[1]
         tracking-tight
       "
               >
-                Manage your
-                <span className="text-orange-500"> business </span>
-                smarter.
+                Run your shop <span className="text-orange-500">smarter.</span>
               </h2>
 
               <p
@@ -115,20 +113,14 @@ export default function LoginPage() {
         dark:text-zinc-400
       "
               >
-                Track products, monitor sales, manage stock levels, and organize
-                your operations from one powerful dashboard.
+                Track stock, record every sale, and see what is happening across your shop from one clear dashboard.
               </p>
             </div>
 
             {/* FOOTER */}
-            <div className="flex items-center gap-8 text-sm">
-              <p className="text-zinc-500 dark:text-zinc-400">
-                Real-time Tracking
-              </p>
-              <p className="text-zinc-500 dark:text-zinc-400">Secure Access</p>
-              <p className="text-zinc-500 dark:text-zinc-400">
-                Analytics Dashboard
-              </p>
+            <div className="rounded-3xl border border-white/10 bg-white/[0.06] p-5">
+              <p className="text-sm font-semibold text-white/90">Sales, stock, and customer balances.</p>
+              <p className="mt-2 text-xs leading-5 text-white/60">A clear picture of your shop, without chasing through notebooks.</p>
             </div>
           </div>
         </section>
@@ -139,9 +131,8 @@ export default function LoginPage() {
             flex
             items-center
             justify-center
-            bg-white
+            bg-[#fbfaf8]
             p-6
-            dark:bg-black
           "
         >
           <div className="w-full max-w-md">
@@ -152,16 +143,17 @@ export default function LoginPage() {
                   src="/logo.jpeg"
                   alt="Storeroom Logo"
                   fill
+                  sizes="44px"
                   className="object-cover"
                 />
               </div>
               <div>
                 <h1 className="text-lg font-bold">
-                  <span className="text-black dark:text-white">Store</span>
+                  <span className="text-slate-950">Store</span>
                   <span className="text-orange-500">room</span>
                 </h1>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                  Inventory Management
+                <p className="text-sm text-zinc-500">
+                  Retail operations, together
                 </p>
               </div>
             </div>
@@ -180,20 +172,18 @@ export default function LoginPage() {
               </h2>
 
               <p className="text-base text-zinc-500 dark:text-zinc-400">
-                Login to continue managing your inventory.
+                Sign in to manage your store.
               </p>
             </div>
 
             {/* FORM CARD */}
             <Card
               className="
-                border
-                border-zinc-200
-                bg-white/80
-                shadow-none
+                rounded-3xl
+                border-zinc-200/80
+                bg-white
+                shadow-[0_24px_70px_-45px_rgba(15,23,42,.35)]
                 backdrop-blur-xl
-                dark:border-zinc-800
-                dark:bg-zinc-950/80
               "
             >
               <CardContent className="p-6 sm:p-8">
@@ -278,18 +268,15 @@ export default function LoginPage() {
                     className="
                       h-11
                       w-full
-                      rounded-lg
-                      bg-black
+                      rounded-xl
+                      bg-orange-500
                       text-base
                       font-semibold
                       text-white
                       transition-all
-                      hover:bg-orange-500
+                      hover:bg-orange-600
                       disabled:opacity-50
                       disabled:cursor-not-allowed
-                      dark:bg-white
-                      dark:text-black
-                      dark:hover:bg-orange-500
                     "
                   >
                     {loading ? "Logging in..." : "Login to Dashboard"}
@@ -301,7 +288,7 @@ export default function LoginPage() {
             {/* Register Link */}
             <div className="mt-6 text-center">
               <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                Don't have an account?{" "}
+                Don&apos;t have an account?{" "}
                 <Link
                   href="/register"
                   className="font-medium text-orange-500 transition hover:text-orange-600 hover:underline dark:hover:text-orange-400"

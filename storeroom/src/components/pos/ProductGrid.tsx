@@ -28,10 +28,10 @@ export default function ProductGrid({
         <div
           key={product.id}
           onClick={() => onAddToCart(product)}
-          className="group relative cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white transition-all hover:border-orange-400 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-orange-500"
+          className="group relative cursor-pointer overflow-hidden rounded-2xl border border-zinc-200/80 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-[0_16px_30px_-20px_rgba(15,23,42,.35)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-orange-500"
         >
           {/* Image */}
-          <div className="relative aspect-square w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+          <div className="relative aspect-square w-full overflow-hidden bg-[#f5f3f0] dark:bg-zinc-800">
             {product.imageUrl ? (
               <img
                 src={product.imageUrl}
@@ -62,14 +62,14 @@ export default function ProductGrid({
           </div>
 
           {/* Info */}
-          <div className="p-2">
+          <div className="p-3">
             <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
               {product.name}
             </p>
             <p className="mt-0.5 truncate text-[10px] text-zinc-400 dark:text-zinc-500">
               {product.category.name}
             </p>
-            <p className="mt-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+            <p className="mt-1.5 text-sm font-extrabold tracking-tight text-orange-600 dark:text-orange-400">
               GHS {product.sellingPrice.toFixed(2)}
             </p>
           </div>

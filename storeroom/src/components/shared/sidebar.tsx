@@ -53,11 +53,11 @@ export default function Sidebar({ onClose }: SidebarProps) {
   };
 
   return (
-    <aside className="flex h-full flex-col border-r border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <aside className="flex h-full flex-col border-r border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       {/* Logo */}
-      <div className="flex h-16 items-center justify-between border-b border-zinc-100 px-2 dark:border-zinc-800">
+      <div className="flex h-[76px] items-center justify-between border-b border-zinc-100 px-4 dark:border-zinc-800">
         <div className="flex items-center justify-start ">
-          <div className="relative h-10 w-10 overflow-hidden rounded-lg">
+          <div className="relative h-10 w-10 overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5">
             <Image
               src="/logo.jpeg"
               alt="Storeroom Logo"
@@ -65,7 +65,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
               className="object-cover"
             />
           </div>
-          <span className="text-[20px] font-bold tracking-tight">
+          <span className="text-[20px] font-extrabold tracking-[-0.06em]">
             <span className="text-black dark:text-white">Store</span>
             <span className="text-orange-500 dark:text-orange-400">room</span>
           </span>
@@ -86,7 +86,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-zinc-400 dark:text-zinc-600">
           Menu
         </p>
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {(me?.role === "CASHIER"
             ? navItems.filter((item) => item.href === "/pos")
             : me?.role === "SUPER_ADMIN"
@@ -100,10 +100,10 @@ export default function Sidebar({ onClose }: SidebarProps) {
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
                   isActive
-                    ? "bg-orange-500 text-white"
-                    : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
+                    ? "bg-orange-500 text-white shadow-[0_8px_18px_-10px_rgba(234,88,12,.8)]"
+                    : "text-zinc-600 hover:bg-orange-50 hover:text-orange-800 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100"
                 }`}
               >
                 <item.icon className="h-[18px] w-[18px] shrink-0" />

@@ -54,10 +54,10 @@ export default function DashboardCharts({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">Store performance</h2>
+          <h2 className="text-lg font-bold tracking-tight">Store performance</h2>
           <p className="text-xs text-zinc-500">Branch-aware sales and inventory analytics</p>
         </div>
-        <div className="flex gap-1 rounded-lg border border-zinc-200 p-1 dark:border-zinc-700">
+        <div className="flex gap-1 rounded-full border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-950">
           {([7, 30, 90] as const).map((range) => (
             <Button
               key={range}
@@ -77,7 +77,7 @@ export default function DashboardCharts({
         </Card>
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
-          <Card className="border-zinc-200 dark:border-zinc-800">
+          <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <CardHeader><CardTitle className="text-base">Revenue &amp; profit trend</CardTitle></CardHeader>
             <CardContent>
               {data?.trend.some((point) => point.revenue > 0) ? (
@@ -96,7 +96,7 @@ export default function DashboardCharts({
             </CardContent>
           </Card>
 
-          <Card className="border-zinc-200 dark:border-zinc-800">
+          <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <CardHeader><CardTitle className="text-base">Sales by payment method</CardTitle></CardHeader>
             <CardContent className="flex min-h-60 flex-wrap items-center justify-center gap-8">
               {paymentTotal ? (
@@ -117,7 +117,7 @@ export default function DashboardCharts({
             </CardContent>
           </Card>
 
-          <Card className="border-zinc-200 dark:border-zinc-800">
+          <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <CardHeader><CardTitle className="text-base">Top-selling products</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               {(data?.topProducts ?? []).length ? data!.topProducts.map((product) => (
@@ -134,7 +134,7 @@ export default function DashboardCharts({
             </CardContent>
           </Card>
 
-          <Card className="border-zinc-200 dark:border-zinc-800">
+          <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
             <CardHeader><CardTitle className="text-base">Stock health</CardTitle></CardHeader>
             <CardContent>
               {stockTotal ? (
