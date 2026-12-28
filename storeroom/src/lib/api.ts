@@ -1,8 +1,15 @@
 import { deleteToken } from "@/lib/auth";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === "development"
+    ? "http://127.0.0.1:3000/api/v1"
+    : "");
 
 const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  if (!API_URL) {
+    throw new Error("The backend URL is not configured. Set NEXT_PUBLIC_API_URL to your API's /api/v1 address.");
+  }
   const url = `${API_URL}${endpoint}`;
   const token = localStorage.getItem("token");
   const isFormData = options.body instanceof FormData;
