@@ -195,6 +195,18 @@ html.scroll-reveals-ready [data-scroll-reveal].scroll-revealed {
   animation: hero-dashboard-float 8s ease-in-out infinite;
 }
 
+.hero-dashboard-scroll-frame {
+  --dashboard-scroll-progress: 0;
+  --dashboard-scroll-y: 9px;
+  --dashboard-scroll-scale: 0.96;
+  transform:
+    translate3d(0, var(--dashboard-scroll-y), 0)
+    scale(var(--dashboard-scroll-scale));
+  transform-origin: center bottom;
+  will-change: transform;
+  transition: transform 120ms linear;
+}
+
 .hero-dashboard-glow {
   animation: hero-dashboard-glow 7s ease-in-out infinite;
 }

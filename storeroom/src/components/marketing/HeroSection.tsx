@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { ArrowDownRight, ArrowRight, Boxes, Sparkles, Zap } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowDownRight, ArrowRight, Boxes, Zap } from "lucide-react";
 import { InstallAppButton } from "@/components/shared/InstallPrompt";
 import { getToken } from "@/lib/auth";
 
@@ -19,6 +19,49 @@ const aiQuestionSuggestions = [
 ];
 
 function HeroDashboardPreview() {
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const preview = previewRef.current;
+    if (!preview) return;
+
+    let frame = 0;
+    const updatePreview = () => {
+      frame = 0;
+      const rect = preview.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const travel = rect.height + viewportHeight;
+      const progress = Math.max(
+        0,
+        Math.min(1, (viewportHeight - rect.top) / travel),
+      );
+
+      preview.style.setProperty("--dashboard-scroll-progress", progress.toFixed(3));
+      preview.style.setProperty(
+        "--dashboard-scroll-scale",
+        (0.96 + progress * 0.04).toFixed(3),
+      );
+      preview.style.setProperty(
+        "--dashboard-scroll-y",
+        `${((0.5 - progress) * 18).toFixed(2)}px`,
+      );
+    };
+
+    const requestUpdate = () => {
+      if (!frame) frame = window.requestAnimationFrame(updatePreview);
+    };
+
+    updatePreview();
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+
+    return () => {
+      window.removeEventListener("scroll", requestUpdate);
+      window.removeEventListener("resize", requestUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <div
       id="demo"
@@ -26,30 +69,32 @@ function HeroDashboardPreview() {
       className="relative mx-auto max-w-[1180px] scroll-mt-24"
     >
       <div className="hero-dashboard-glow pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 rounded-[35%] bg-[radial-gradient(ellipse,rgba(251,146,60,.2),rgba(16,185,129,.08)_42%,transparent_72%)] blur-3xl" />
-      <div className="hero-dashboard-float overflow-hidden rounded-[26px] border border-white bg-white p-2 shadow-[0_40px_100px_-44px_rgba(15,23,42,.4)] ring-1 ring-slate-200/80 sm:rounded-[32px] sm:p-3">
-        <div className="flex h-10 items-center justify-between rounded-t-[18px] border-b border-slate-100 bg-white px-3 sm:h-12 sm:px-5">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+      <div ref={previewRef} className="hero-dashboard-scroll-frame">
+        <div className="hero-dashboard-float overflow-hidden rounded-[26px] border border-white bg-white p-2 shadow-[0_40px_100px_-44px_rgba(15,23,42,.4)] ring-1 ring-slate-200/80 sm:rounded-[32px] sm:p-3">
+          <div className="flex h-10 items-center justify-between rounded-t-[18px] border-b border-slate-100 bg-white px-3 sm:h-12 sm:px-5">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            </div>
+            <span className="text-[10px] font-semibold text-slate-500 sm:text-xs">
+              Storeroom · Business dashboard
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700 sm:px-3 sm:text-[10px]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+              Live
+            </span>
           </div>
-          <span className="text-[10px] font-semibold text-slate-500 sm:text-xs">
-            Storeroom · Business dashboard
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700 sm:px-3 sm:text-[10px]">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-            Live
-          </span>
+          <Image
+            src="/images/dashboard-preview.png"
+            alt="Storeroom AI dashboard showing live sales and business insights"
+            width={1691}
+            height={768}
+            priority
+            sizes="(max-width: 1280px) 100vw, 1180px"
+            className="block h-auto w-full rounded-b-[18px] sm:rounded-b-[22px]"
+          />
         </div>
-        <Image
-          src="/images/dashboard-preview.png"
-          alt="Storeroom dashboard with live revenue, sales, stock, and payment analytics"
-          width={1600}
-          height={768}
-          priority
-          sizes="(max-width: 1280px) 100vw, 1180px"
-          className="block h-auto w-full rounded-b-[18px] sm:rounded-b-[22px]"
-        />
       </div>
       <div className="hero-dashboard-chip absolute left-0 top-1/4 z-10 hidden items-center gap-2 rounded-2xl border border-white bg-white/95 p-3 shadow-xl 2xl:-left-44 2xl:flex">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
