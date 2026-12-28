@@ -131,10 +131,6 @@ export default function HeroSection({ trialLengthDays }: HeroSectionProps) {
               onSubmit={handleAskQuestion}
               className="rounded-3xl border border-orange-200/80 bg-white p-2 text-left shadow-[0_20px_60px_-32px_rgba(234,88,12,.45)] ring-1 ring-white"
             >
-              <p className="flex items-center gap-2 px-3 pt-2 text-xs font-bold text-slate-700">
-                <Sparkles className="h-4 w-4 text-orange-500" />
-                Storeroom AI
-              </p>
               <label className="sr-only" htmlFor="landing-ai-question">
                 Ask Storeroom AI about your business
               </label>
