@@ -31,9 +31,9 @@ export default function ScanModal({ open, onClose, onScan }: ScanModalProps) {
         <QRScanner onScan={onScan} />
 
         <p className="mt-3 text-center text-xs leading-5 text-zinc-500">
-          Storeroom QR labels identify products automatically. For UPC, EAN, or
-          GTIN barcodes, save that barcode on the product first. Each scan adds
-          one item to the cart.
+          Scan Storeroom QR labels or UPC, EAN, and GTIN barcodes. Manufacturer
+          barcodes must be saved on the product first. Each scan adds one item
+          to the cart.
         </p>
         <button
           onClick={onClose}

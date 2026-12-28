@@ -49,6 +49,7 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
 
       scanner = new Html5Qrcode(regionId, {
         verbose: false,
+        useBarCodeDetectorIfSupported: false,
         formatsToSupport: [
           Html5QrcodeSupportedFormats.QR_CODE,
           Html5QrcodeSupportedFormats.EAN_13,
@@ -57,6 +58,8 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
           Html5QrcodeSupportedFormats.UPC_E,
           Html5QrcodeSupportedFormats.CODE_128,
           Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.CODE_93,
+          Html5QrcodeSupportedFormats.ITF,
         ],
       });
       scannerRef.current = scanner;
@@ -65,10 +68,10 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
           { facingMode: "environment" },
           {
             fps: 10,
-            qrbox: (w, h) => ({
-              width: Math.floor(w * 0.8),
-              height: Math.floor(Math.min(w, h) * 0.6),
-            }),
+            videoConstraints: {
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
           },
           (text) => {
             const now = Date.now();
@@ -118,10 +121,13 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
 
   return (
     <div className="w-full">
-      <div
-        id={regionId}
-        className="min-h-[240px] w-full overflow-hidden rounded-xl bg-black"
-      />
+      <div className="relative min-h-[240px] w-full overflow-hidden rounded-xl bg-black">
+        <div id={regionId} className="min-h-[240px] w-full" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-1/2 h-24 -translate-y-1/2 rounded-xl border-2 border-emerald-400/80 shadow-[0_0_0_999px_rgba(0,0,0,.12)]"
+        />
+      </div>
       <button
         type="button"
         onClick={() => void toggleTorch()}
@@ -133,6 +139,11 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
       {error && (
         <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/30 dark:text-red-400">
           {error}
+        </p>
+      )}
+      {!error && (
+        <p className="mt-2 text-center text-xs text-zinc-500">
+          Center the full barcode in the guide and hold it steady.
         </p>
       )}
     </div>
