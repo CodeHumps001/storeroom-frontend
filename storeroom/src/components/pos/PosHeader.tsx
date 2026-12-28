@@ -12,7 +12,7 @@ interface PosHeaderProps {
   me: {
     name: string;
     role: string;
-    organization?: { organizationName?: string };
+    organization?: { organizationName?: string; logoUrl?: string | null };
   } | null;
   cartCount: number;
   phoneConnected: boolean;
@@ -53,20 +53,30 @@ export default function PosHeader({
         <div className="flex shrink-0 items-center gap-2">
           <div className="relative h-8 w-8 overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5">
             <Image
-              src="/logo.jpeg"
-              alt="Storeroom Logo"
+              src={me?.organization?.logoUrl || "/logo.jpeg"}
+              alt={`${me?.organization?.organizationName || "Storeroom"} logo`}
               fill
+              sizes="32px"
               className="object-cover"
             />
           </div>
-          <span className="text-sm font-extrabold tracking-tight">
-            <span className="text-black dark:text-white">Store</span>
-            <span className="text-orange-500">room</span>
-            <span className="ml-1 text-xs font-normal text-zinc-500">POS</span>
+          <span className="max-w-[150px] truncate text-sm font-extrabold tracking-tight">
+            {me?.organization?.logoUrl ? (
+              <>
+                <span className="text-zinc-900 dark:text-white">{me.organization.organizationName}</span>
+                <span className="ml-1 text-xs font-normal text-zinc-500">POS</span>
+              </>
+            ) : (
+              <>
+                <span className="text-black dark:text-white">Store</span>
+                <span className="text-orange-500">room</span>
+                <span className="ml-1 text-xs font-normal text-zinc-500">POS</span>
+              </>
+            )}
           </span>
         </div>
 
-        {me?.organization?.organizationName && (
+        {me?.organization?.organizationName && !me.organization.logoUrl && (
           <>
             <div className="hidden h-5 w-px bg-zinc-200 dark:bg-zinc-800 md:block" />
             <span className="hidden truncate text-xs font-medium text-zinc-600 dark:text-zinc-300 md:block md:max-w-[140px] xl:max-w-none">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, type ChangeEvent } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ import {
   Crown,
   Zap,
   Calendar,
+  ImagePlus,
+  Trash2,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 
@@ -40,6 +43,8 @@ function SettingsPageContent() {
     contact: "",
   });
   const [saving, setSaving] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [shopImagesUploading, setShopImagesUploading] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
   const searchParams = useSearchParams();
   const { initializePayment, loading: paymentLoading } = usePayment();
@@ -95,6 +100,101 @@ function SettingsPageContent() {
       showToast("error", err.message || "Failed to update organization");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleLogoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      showToast("error", "Choose a JPEG, PNG, or WebP logo");
+      input.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("error", "Logo must be 5 MB or smaller");
+      input.value = "";
+      return;
+    }
+    setLogoUploading(true);
+    try {
+      const body = new FormData();
+      body.append("logo", file);
+      await apiRequest("/organization/branding/logo", { method: "PUT", body });
+      await refetch();
+      showToast("success", "Organization logo updated");
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Could not upload logo");
+    } finally {
+      setLogoUploading(false);
+      input.value = "";
+    }
+  };
+
+  const handleShopImagesUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const files = Array.from(input.files ?? []);
+    if (!files.length) return;
+    if (files.length > 5) {
+      showToast("error", "Choose up to 5 shop images");
+      input.value = "";
+      return;
+    }
+    if (files.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
+      showToast("error", "Shop images must be JPEG, PNG, or WebP");
+      input.value = "";
+      return;
+    }
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      showToast("error", "Each shop image must be 5 MB or smaller");
+      input.value = "";
+      return;
+    }
+    if (me?.organization.shopImageUrls.length && !window.confirm("Replace the current shop photos with these images?")) {
+      input.value = "";
+      return;
+    }
+    setShopImagesUploading(true);
+    try {
+      const body = new FormData();
+      files.forEach((file) => body.append("images", file));
+      await apiRequest("/organization/branding/shop-images", { method: "PUT", body });
+      await refetch();
+      showToast("success", "Shop photos updated");
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Could not upload shop photos");
+    } finally {
+      setShopImagesUploading(false);
+      input.value = "";
+    }
+  };
+
+  const removeShopImages = async () => {
+    if (!window.confirm("Remove all uploaded shop photos?")) return;
+    setShopImagesUploading(true);
+    try {
+      await apiRequest("/organization/branding/shop-images", { method: "DELETE" });
+      await refetch();
+      showToast("success", "Shop photos removed");
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Could not remove shop photos");
+    } finally {
+      setShopImagesUploading(false);
+    }
+  };
+
+  const removeLogo = async () => {
+    if (!window.confirm("Remove the custom logo and use Storeroom branding instead?")) return;
+    setLogoUploading(true);
+    try {
+      await apiRequest("/organization/branding/logo", { method: "DELETE" });
+      await refetch();
+      showToast("success", "Custom logo removed");
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Could not remove logo");
+    } finally {
+      setLogoUploading(false);
     }
   };
 
@@ -382,6 +482,110 @@ function SettingsPageContent() {
             </form>
           </CardContent>
         </Card>
+
+        {me?.role === "OWNER" && (
+          <Card className="border-zinc-200 dark:border-zinc-800 lg:col-span-2 2xl:col-span-3">
+            <CardHeader className="pb-4">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-orange-50 p-2 dark:bg-orange-950/20">
+                  <ImagePlus className="h-5 w-5 text-orange-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-base font-semibold">Shop photos &amp; logo</CardTitle>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Personalize your dashboard and POS with your organization&apos;s brand.
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="grid gap-8 lg:grid-cols-2">
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold">Custom organization logo</h3>
+                  <p className="mt-1 text-xs text-zinc-500">Shown in the dashboard sidebar and POS header. JPEG, PNG, or WebP up to 5 MB.</p>
+                </div>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-900">
+                    <Image
+                      src={me.organization.logoUrl || "/logo.jpeg"}
+                      alt={`${me.organization.organizationName} logo preview`}
+                      fill
+                      sizes="96px"
+                      className="object-contain p-2"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="organizationLogo" className="text-xs font-medium">Upload a logo image</Label>
+                      <Input
+                        id="organizationLogo"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleLogoUpload}
+                        disabled={logoUploading}
+                        className="h-auto rounded-xl py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-700"
+                      />
+                    </div>
+                    {me.organization.logoUrl && (
+                      <Button type="button" variant="outline" size="sm" disabled={logoUploading} onClick={removeLogo}>
+                        <Trash2 className="mr-2 h-3.5 w-3.5" />
+                        Remove custom logo
+                      </Button>
+                    )}
+                    {logoUploading && <p className="text-xs font-medium text-orange-700">Updating logo…</p>}
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">Photos of your shop</h3>
+                    <p className="mt-1 text-xs text-zinc-500">Upload up to 5 JPEG, PNG, or WebP images. Each image can be up to 5 MB.</p>
+                  </div>
+                  {!!me.organization.shopImageUrls.length && (
+                    <Button type="button" variant="outline" size="sm" disabled={shopImagesUploading} onClick={removeShopImages}>
+                      <Trash2 className="mr-2 h-3.5 w-3.5" />
+                      Clear
+                    </Button>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="shopImages" className="text-xs font-medium">Choose shop photos</Label>
+                  <Input
+                    id="shopImages"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={handleShopImagesUpload}
+                    disabled={shopImagesUploading}
+                    className="h-auto rounded-xl py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:font-semibold file:text-orange-700"
+                  />
+                </div>
+                {shopImagesUploading && <p className="text-xs font-medium text-orange-700">Updating shop photos…</p>}
+                {me.organization.shopImageUrls.length ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {me.organization.shopImageUrls.map((imageUrl, index) => (
+                      <div key={imageUrl} className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900">
+                        <Image
+                          src={imageUrl}
+                          alt={`Shop photo ${index + 1}`}
+                          fill
+                          sizes="(max-width: 640px) 50vw, 200px"
+                          className="object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-dashed border-zinc-300 px-4 py-6 text-center text-xs text-zinc-500 dark:border-zinc-700">
+                    Your shop photos will appear here after upload.
+                  </div>
+                )}
+              </section>
+            </CardContent>
+          </Card>
+        )}
 
         {/* lg: Appearance + Account stacked in the right column.
             2xl: "contents" makes them separate grid cells, so all three sit in one row. */}

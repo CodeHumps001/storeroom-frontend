@@ -53,6 +53,13 @@ interface CartItem {
 type PaymentMethod = "CASH" | "CARD" | "MOBILE_MONEY" | "CREDIT" | "SPLIT";
 type Toast = { type: "success" | "error"; message: string } | null;
 type ViewMode = "grid" | "list";
+type PendingPaystackSale = {
+  reference: string;
+  sale: Record<string, unknown>;
+  cart: CartItem[];
+};
+
+const POS_PENDING_PAYMENT_KEY = "storeroom:pos:pending-paystack-sale";
 
 const PAYMENT_OPTIONS: {
   value: PaymentMethod;
@@ -105,6 +112,7 @@ export default function POSPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [activeBranchName, setActiveBranchName] = useState("");
   const productsRef = useRef(products);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   productsRef.current = products;
 
   // Restore this POS screen's phone-pairing code
@@ -122,6 +130,10 @@ export default function POSPage() {
     window.addEventListener("storeroom:branch-change", syncBranchName);
     return () => window.removeEventListener("storeroom:branch-change", syncBranchName);
   }, [me]);
+
+  useEffect(() => {
+    if (!checkoutOpen && !scanOpen) searchInputRef.current?.focus();
+  }, [checkoutOpen, scanOpen]);
 
   // Load saved view preference from localStorage
   useEffect(() => {
@@ -162,6 +174,8 @@ export default function POSPage() {
   const paid = parseFloat(amountPaid) || 0;
   const splitPaid =
     Object.values(splitPayments).reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const splitNeedsPaystack =
+    Number(splitPayments.MOBILE_MONEY) > 0 || Number(splitPayments.CARD) > 0;
   const checkoutPaid = paymentMethod === "CREDIT" ? 0 : paymentMethod === "SPLIT" ? splitPaid : paid;
   const change = paid >= total ? paid - total : 0;
   const isChargeDisabled = cart.length === 0 || total === 0;
@@ -332,6 +346,64 @@ export default function POSPage() {
     }
   };
 
+  const finishSale = (saleId: string) => {
+    clearCart();
+    void fetchProducts();
+    setShowReceipt(saleId);
+    setCartOpen(false);
+    setCheckoutOpen(false);
+    setPaymentReference("");
+    setSplitPayments({ CASH: "", MOBILE_MONEY: "", CARD: "" });
+    showToast("success", "Sale completed! Receipt is ready.");
+
+    if (receiptTimeout) clearTimeout(receiptTimeout);
+    const timeout = setTimeout(() => setShowReceipt(null), 10000);
+    setReceiptTimeout(timeout);
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("payment") !== "paystack") return;
+
+    const reference = params.get("reference") || params.get("trxref");
+    const rawPending = sessionStorage.getItem(POS_PENDING_PAYMENT_KEY);
+    let pending: PendingPaystackSale | null = null;
+    try {
+      pending = rawPending ? JSON.parse(rawPending) as PendingPaystackSale : null;
+    } catch {
+      sessionStorage.removeItem(POS_PENDING_PAYMENT_KEY);
+    }
+
+    window.history.replaceState({}, "", window.location.pathname);
+    if (!reference || !pending || pending.reference !== reference) {
+      sessionStorage.removeItem(POS_PENDING_PAYMENT_KEY);
+      window.setTimeout(() => {
+        showToast("error", "Could not match this Paystack return to the pending sale. Please check the transaction before retrying.");
+      }, 0);
+      return;
+    }
+
+    void apiRequest("/sales", {
+      method: "POST",
+      body: JSON.stringify({
+        ...pending.sale,
+        paymentReference: reference,
+        paystackReference: reference,
+      }),
+    })
+      .then((response) => {
+        sessionStorage.removeItem(POS_PENDING_PAYMENT_KEY);
+        finishSale(response.data.id);
+      })
+      .catch((err: Error) => {
+        sessionStorage.removeItem(POS_PENDING_PAYMENT_KEY);
+        setCart(pending!.cart);
+        showToast("error", err.message || "Paystack payment could not be confirmed. Verify the transaction before retrying.");
+      });
+  // Run once on a Paystack redirect; the pending payment is bound to this reference.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleCharge = () => {
     if (isChargeDisabled) return;
     setCheckoutOpen(true);
@@ -359,50 +431,60 @@ export default function POSPage() {
       showToast("error", "Enter at least one payment amount");
       return;
     }
+    if (paymentMethod === "SPLIT" && splitNeedsPaystack) {
+      showToast("error", "Use Card or Mobile Money as the payment method so Paystack can verify it.");
+      return;
+    }
     if (paidAmount < total && !customerName.trim()) {
       showToast("error", "Customer name is required for a credit balance");
       return;
     }
+    const salePayload = {
+      items: cart.map((i) => ({
+        productId: i.product.id,
+        quantity: i.quantity,
+      })),
+      paymentMethod,
+      amountPaid: paidAmount,
+      payments: paymentMethod === "SPLIT" ? splitLines : undefined,
+      customerPhone: customerPhone || undefined,
+      customerName: customerName || undefined,
+      couponCode: discount?.couponCode,
+      manualDiscount: discount?.manual,
+      branchId: localStorage.getItem("activeBranchId") || undefined,
+    };
+
     setLoading(true);
     try {
+      if (paymentMethod === "CARD" || paymentMethod === "MOBILE_MONEY") {
+        const initialized = await apiRequest("/payments/pos/initialize", {
+          method: "POST",
+          body: JSON.stringify({
+            items: salePayload.items,
+            paymentMethod,
+            mobileMoneyProvider,
+            couponCode: salePayload.couponCode,
+            manualDiscount: salePayload.manualDiscount,
+            branchId: salePayload.branchId,
+          }),
+        });
+        sessionStorage.setItem(POS_PENDING_PAYMENT_KEY, JSON.stringify({
+          reference: initialized.data.reference,
+          sale: { ...salePayload, amountPaid: total },
+          cart,
+        } satisfies PendingPaystackSale));
+        window.location.assign(initialized.data.authorizationUrl);
+        return;
+      }
+
       const response = await apiRequest("/sales", {
         method: "POST",
         body: JSON.stringify({
-          items: cart.map((i) => ({
-            productId: i.product.id,
-            quantity: i.quantity,
-          })),
-          paymentMethod,
-          amountPaid: paidAmount,
-          paymentReference:
-            paymentMethod === "MOBILE_MONEY"
-              ? `${mobileMoneyProvider}${paymentReference ? `: ${paymentReference}` : ""}`
-              : paymentReference || undefined,
-          payments: paymentMethod === "SPLIT" ? splitLines : undefined,
-          customerPhone: customerPhone || undefined,
-          customerName: customerName || undefined,
-          couponCode: discount?.couponCode,
-          manualDiscount: discount?.manual,
+          ...salePayload,
+          paymentReference: paymentReference || undefined,
         }),
       });
-      const saleId = response.data.id;
-      clearCart();
-      setShowReceipt(saleId);
-      setCartOpen(false);
-      setCheckoutOpen(false);
-      setPaymentReference("");
-      setSplitPayments({ CASH: "", MOBILE_MONEY: "", CARD: "" });
-      showToast("success", "Sale completed! Receipt is ready.");
-
-      if (receiptTimeout) {
-        clearTimeout(receiptTimeout);
-      }
-
-      const timeout = setTimeout(() => {
-        setShowReceipt(null);
-      }, 10000);
-
-      setReceiptTimeout(timeout);
+      finishSale(response.data.id);
     } catch (err: any) {
       showToast("error", err.message || "Failed to process sale");
     } finally {
@@ -470,6 +552,7 @@ export default function POSPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <Input
+                ref={searchInputRef}
                 type="text"
                 placeholder={`Search ${products.length} products...`}
                 value={searchTerm}
@@ -658,20 +741,22 @@ export default function POSPage() {
                     <option>AT Money</option>
                   </select>
                 )}
-                <Input type="number" min="0" step="0.01" aria-label="Amount paid" value={amountPaid} onChange={(event) => setAmountPaid(event.target.value)} placeholder="Amount received (GHS)" />
-                <Input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} placeholder="Transaction reference (optional)" />
+                <p className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-900 dark:bg-orange-950/30 dark:text-orange-200">
+                  Pay GHS {total.toFixed(2)} securely with Paystack. You’ll return here after the payment is confirmed.
+                </p>
               </div>
             )}
 
             {paymentMethod === "SPLIT" && (
               <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                {(["CASH", "MOBILE_MONEY", "CARD"] as const).map((method) => (
+                {(["CASH"] as const).map((method) => (
                   <label key={method} className="text-xs text-zinc-500">
-                    {method === "MOBILE_MONEY" ? "Mobile Money" : method}
+                    Cash
                     <Input className="mt-1" type="number" min="0" step="0.01" value={splitPayments[method]} onChange={(event) => setSplitPayments((current) => ({ ...current, [method]: event.target.value }))} />
                   </label>
                 ))}
-                <p className="text-sm font-semibold sm:col-span-3">Paid: GHS {Object.values(splitPayments).reduce((sum, value) => sum + (Number(value) || 0), 0).toFixed(2)}</p>
+                <p className="text-sm font-semibold sm:col-span-3">Paid: GHS {splitPaid.toFixed(2)}</p>
+                <p className="text-xs text-zinc-500 sm:col-span-3">To take a Card or Mobile Money payment, select that method so Paystack can confirm it.</p>
               </div>
             )}
 
@@ -688,11 +773,11 @@ export default function POSPage() {
                 loading ||
                 (paymentMethod === "CASH" && checkoutPaid < total) ||
                 ((paymentMethod === "CREDIT" || checkoutPaid < total) && !customerName.trim()) ||
-                (paymentMethod === "SPLIT" && splitPaid <= 0)
+                (paymentMethod === "SPLIT" && (splitPaid <= 0 || splitNeedsPaystack))
               }
               className="mt-5 h-11 w-full bg-orange-500 font-semibold text-white hover:bg-orange-600"
             >
-              {loading ? "Processing..." : paymentMethod === "CREDIT" ? "Record Credit Sale" : "Complete Sale"}
+              {loading ? "Processing..." : paymentMethod === "CREDIT" ? "Record Credit Sale" : paymentMethod === "CARD" || paymentMethod === "MOBILE_MONEY" ? "Pay with Paystack" : "Complete Sale"}
             </Button>
           </div>
         </div>

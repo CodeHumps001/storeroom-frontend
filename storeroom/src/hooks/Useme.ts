@@ -16,6 +16,8 @@ export interface Me {
     organizationType: string;
     location: string;
     contact: string;
+    logoUrl: string | null;
+    shopImageUrls: string[];
     plan: string;
     subscriptionStatus: string;
     subscriptionExpiry: string | null;
