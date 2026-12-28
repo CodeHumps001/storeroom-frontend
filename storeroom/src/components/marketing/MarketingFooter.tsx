@@ -53,7 +53,7 @@ export default function MarketingFooter() {
       </div>
 
       <div className="mx-auto mt-10 flex max-w-7xl flex-col justify-between gap-3 border-t border-white/10 pt-5 text-xs text-white/40 sm:flex-row">
-        <span>© {new Date().getFullYear()} Storeroom. Built for Ghanaian retail.</span>
+        <span>© {new Date().getFullYear()} Storeroom. Built for modern Ghanaian retail &amp; wholesale.</span>
         <span>Secure cloud access · GHS pricing</span>
       </div>
     </footer>

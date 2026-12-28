@@ -2,7 +2,6 @@ import {
   Banknote,
   Boxes,
   Check,
-  CreditCard,
   Package,
   Receipt,
   ScanLine,
@@ -21,15 +20,15 @@ const featureCards = [
   },
   {
     icon: Banknote,
-    title: "Checkout built for Ghana",
-    body: "Record cash, Mobile Money, card, credit, or split payments without slowing the queue.",
-    label: "CASH · MOMO · CARD",
+    title: "Cash, Mobile Money & Credit Checkout",
+    body: "Take cash or Mobile Money at the counter, or record credit sales with balances tracked in the customer ledger.",
+    label: "CASH · MOMO · CREDIT",
     visual: "payments",
   },
   {
     icon: Boxes,
-    title: "Every branch, one view",
-    body: "Keep one shared product catalogue while tracking what is on hand at each location.",
+    title: "Multi-branch management",
+    body: "Track stock and sales across multiple shop locations from one account, with a shared product catalogue and location-level quantities.",
     label: "MULTI-BRANCH",
     visual: "branches",
   },
@@ -61,7 +60,7 @@ function ProductPreview({ type }: { type: string }) {
     const paymentTypes: { label: string; Icon: LucideIcon; color: string }[] = [
       { label: "Cash", Icon: Banknote, color: "bg-orange-50 text-orange-700" },
       { label: "MoMo", Icon: Smartphone, color: "bg-emerald-50 text-emerald-700" },
-      { label: "Card", Icon: CreditCard, color: "bg-sky-50 text-sky-700" },
+      { label: "Credit", Icon: Receipt, color: "bg-sky-50 text-sky-700" },
     ];
 
     return (

@@ -25,9 +25,9 @@ export default function PricingSection({ plan, pricingError }: PricingSectionPro
   ];
   const proFeatures = [
     "Unlimited products",
-    "Multiple branches",
+    "Multi-branch support",
     `Up to ${plan.proStaffLimit} staff`,
-    "POS & payment tracking",
+    "Cash, MoMo & Credit POS checkout",
     "Credit sales ledger",
     "Advanced analytics",
     "Digital receipts",

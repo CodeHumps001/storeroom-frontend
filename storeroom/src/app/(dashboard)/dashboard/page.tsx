@@ -88,9 +88,9 @@ export default function DashboardPage() {
     topProducts: [],
   });
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
 
       const [userRes, salesRes, productsRes, lowStockRes] =
@@ -128,13 +128,13 @@ export default function DashboardPage() {
     } catch (err: any) {
       setError(err.message || "Failed to load dashboard");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    void fetchDashboardData();
+  }, [fetchDashboardData]);
 
   const fetchAnalytics = useCallback(async () => {
     try {
@@ -153,12 +153,16 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const handleBranchChange = () => {
-      void fetchDashboardData();
+      void fetchDashboardData(true);
       void fetchAnalytics();
     };
     window.addEventListener("storeroom:branch-change", handleBranchChange);
-    return () => window.removeEventListener("storeroom:branch-change", handleBranchChange);
-  }, [fetchAnalytics]);
+    window.addEventListener("storeroom:data-updated", handleBranchChange);
+    return () => {
+      window.removeEventListener("storeroom:branch-change", handleBranchChange);
+      window.removeEventListener("storeroom:data-updated", handleBranchChange);
+    };
+  }, [fetchAnalytics, fetchDashboardData]);
 
   const formatGHS = (amount: number) =>
     new Intl.NumberFormat("en-GH", {
@@ -201,7 +205,7 @@ export default function DashboardPage() {
               {error}
             </p>
             <Button
-              onClick={fetchDashboardData}
+              onClick={() => void fetchDashboardData()}
               variant="outline"
               className="border-red-300 text-red-600 hover:bg-red-100"
             >

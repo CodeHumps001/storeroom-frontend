@@ -77,9 +77,9 @@ export default function HeroSection({ trialLengthDays }: HeroSectionProps) {
             <span className="text-orange-600">one smart POS.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-            Stop losing money to stock shortages, unrecorded credit sales, and
-            manual books. Track inventory in real time, accept Cash and Mobile
-            Money in seconds, and monitor your shop from anywhere.
+            Manage stock and sales across multiple shop locations from one
+            account. Check out with cash, Mobile Money, or credit, with each
+            credit sale tracked in your customer ledger.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link

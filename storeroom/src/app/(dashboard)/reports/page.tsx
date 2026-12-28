@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -54,9 +54,9 @@ export default function ReportsPage() {
   const [stockValue, setStockValue] = useState<StockValueData | null>(null);
   const [lowStock, setLowStock] = useState<LowStockItem[]>([]);
 
-  const fetchReports = async () => {
+  const fetchReports = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const [summaryRes, topProductsRes, stockValueRes, lowStockRes] =
         await Promise.all([
@@ -72,13 +72,23 @@ export default function ReportsPage() {
     } catch (err: any) {
       setError(err.message || "Failed to load reports");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchReports();
-  }, []);
+    void fetchReports();
+  }, [fetchReports]);
+
+  useEffect(() => {
+    const handleDataUpdate = () => void fetchReports(true);
+    window.addEventListener("storeroom:data-updated", handleDataUpdate);
+    window.addEventListener("storeroom:branch-change", handleDataUpdate);
+    return () => {
+      window.removeEventListener("storeroom:data-updated", handleDataUpdate);
+      window.removeEventListener("storeroom:branch-change", handleDataUpdate);
+    };
+  }, [fetchReports]);
 
   const formatGHS = (amount: number | null | undefined) =>
     new Intl.NumberFormat("en-GH", {
@@ -109,7 +119,7 @@ export default function ReportsPage() {
             </h3>
             <p className="mb-5 text-sm text-red-600">{error}</p>
             <Button
-              onClick={fetchReports}
+              onClick={() => void fetchReports()}
               variant="outline"
               className="border-red-300 text-red-600 hover:bg-red-100"
             >

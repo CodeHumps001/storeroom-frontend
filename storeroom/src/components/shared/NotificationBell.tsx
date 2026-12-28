@@ -19,6 +19,14 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unread, setUnread] = useState(0);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
+  const pushSupported =
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window;
 
   const refresh = useCallback(async () => {
     try {
@@ -38,12 +46,95 @@ export default function NotificationBell() {
       })
       .catch(() => undefined);
     window.addEventListener("storeroom:branch-change", refresh);
+    window.addEventListener("storeroom:data-updated", refresh);
     const timer = window.setInterval(refresh, 60000);
     return () => {
       window.removeEventListener("storeroom:branch-change", refresh);
+      window.removeEventListener("storeroom:data-updated", refresh);
       window.clearInterval(timer);
     };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!pushSupported) return;
+
+    void navigator.serviceWorker.ready
+      .then((registration) => registration.pushManager.getSubscription())
+      .then((subscription) => setPushEnabled(Boolean(subscription)))
+      .catch((error) => console.error("Could not check system notification status:", error));
+  }, [pushSupported]);
+
+  const enablePush = async () => {
+    setPushBusy(true);
+    setPushMessage(null);
+    try {
+      const keyResponse = await apiRequest("/notifications/push/vapid-public-key");
+      const publicKey: string | undefined = keyResponse.data?.publicKey;
+      if (!publicKey) throw new Error("The server did not provide a push notification key.");
+
+      if (Notification.permission === "denied") {
+        throw new Error("Notifications are blocked in browser settings. Allow them for Storeroom, then try again.");
+      }
+      const permission =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
+      if (permission !== "granted") {
+        throw new Error("Allow notifications to receive updates when Storeroom is closed.");
+      }
+
+      const base64 = publicKey.replace(/-/g, "+").replace(/_/g, "/");
+      const decoded = window.atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4));
+      const applicationServerKey = new Uint8Array(decoded.length);
+      for (let index = 0; index < decoded.length; index += 1) {
+        applicationServerKey[index] = decoded.charCodeAt(index);
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      const subscription =
+        (await registration.pushManager.getSubscription()) ??
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey,
+        }));
+      const selectedBranch = localStorage.getItem("activeBranchId");
+      await apiRequest("/notifications/push/subscriptions", {
+        method: "POST",
+        body: JSON.stringify({
+          subscription: subscription.toJSON(),
+          branchId: selectedBranch === "all" ? null : selectedBranch,
+        }),
+      });
+      setPushEnabled(true);
+      setPushMessage("System notifications are enabled on this device.");
+    } catch (error) {
+      setPushMessage(error instanceof Error ? error.message : "Could not enable system notifications.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const disablePush = async () => {
+    setPushBusy(true);
+    setPushMessage(null);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await apiRequest("/notifications/push/subscriptions", {
+          method: "DELETE",
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        await subscription.unsubscribe();
+      }
+      setPushEnabled(false);
+      setPushMessage("System notifications are disabled on this device.");
+    } catch (error) {
+      setPushMessage(error instanceof Error ? error.message : "Could not disable system notifications.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const markAllRead = async () => {
     try {
@@ -82,6 +173,27 @@ export default function NotificationBell() {
               <Check className="h-3.5 w-3.5" />
               Mark all as read
             </button>
+          </div>
+          <div className="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+            {pushSupported ? (
+              <button
+                type="button"
+                onClick={() => void (pushEnabled ? disablePush() : enablePush())}
+                disabled={pushBusy}
+                className="text-xs font-semibold text-orange-700 hover:text-orange-800 disabled:opacity-60 dark:text-orange-400"
+              >
+                {pushBusy
+                  ? "Updating system notifications..."
+                  : pushEnabled
+                    ? "Turn off system notifications"
+                    : "Enable system notifications"}
+              </button>
+            ) : (
+              <p className="text-xs text-zinc-500">System notifications aren&apos;t supported in this browser.</p>
+            )}
+            {pushMessage && (
+              <p role="status" className="mt-1 text-xs text-zinc-500">{pushMessage}</p>
+            )}
           </div>
           <div className="max-h-80 overflow-y-auto">
             {items.length === 0 ? (

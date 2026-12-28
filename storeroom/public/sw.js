@@ -45,3 +45,53 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (error) {
+    console.error("Could not parse push notification payload", error);
+  }
+
+  const title = typeof payload.title === "string" ? payload.title : "Storeroom";
+  const body = typeof payload.body === "string" ? payload.body : "You have a new update.";
+  const url = typeof payload.url === "string" ? payload.url : "/dashboard";
+  const tag = typeof payload.tag === "string" ? payload.tag : "storeroom-update";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/logo.jpeg",
+      badge: "/logo.jpeg",
+      tag,
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const requestedUrl =
+    typeof event.notification.data?.url === "string"
+      ? event.notification.data.url
+      : "/dashboard";
+  let targetUrl;
+  try {
+    targetUrl = new URL(requestedUrl, self.location.origin);
+    if (targetUrl.origin !== self.location.origin) targetUrl = new URL("/dashboard", self.location.origin);
+  } catch {
+    targetUrl = new URL("/dashboard", self.location.origin);
+  }
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
+      const currentClient = clients.find((client) => new URL(client.url).origin === self.location.origin);
+      if (currentClient) {
+        await currentClient.navigate(targetUrl.href);
+        return currentClient.focus();
+      }
+      return self.clients.openWindow(targetUrl.href);
+    }),
+  );
+});

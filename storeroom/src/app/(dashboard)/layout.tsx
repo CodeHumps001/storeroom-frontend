@@ -12,6 +12,7 @@ import WhatsAppSupport from "@/components/shared/WhatsAppSupport";
 import AuthGuard from "@/components/auth/AuthGuard";
 import BranchSwitcher from "@/components/shared/BranchSwitcher";
 import NotificationBell from "@/components/shared/NotificationBell";
+import RealtimeSync from "@/components/shared/RealtimeSync";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -68,6 +69,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#f7f6f3] dark:bg-zinc-900">
+      <RealtimeSync />
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div

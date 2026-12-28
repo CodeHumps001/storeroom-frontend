@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -56,9 +56,9 @@ export default function SalesPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const fetchSales = async () => {
+  const fetchSales = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const response = await apiRequest("/sales", {
         method: "GET",
       });
@@ -67,13 +67,23 @@ export default function SalesPage() {
     } catch (err: any) {
       setError(err.message || "Failed to load sales");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchSales();
-  }, []);
+    void fetchSales();
+  }, [fetchSales]);
+
+  useEffect(() => {
+    const handleDataUpdate = () => void fetchSales(true);
+    window.addEventListener("storeroom:data-updated", handleDataUpdate);
+    window.addEventListener("storeroom:branch-change", handleDataUpdate);
+    return () => {
+      window.removeEventListener("storeroom:data-updated", handleDataUpdate);
+      window.removeEventListener("storeroom:branch-change", handleDataUpdate);
+    };
+  }, [fetchSales]);
 
   const handleReceipt = async (saleId: string) => {
     try {
@@ -170,7 +180,7 @@ export default function SalesPage() {
               {error}
             </p>
             <Button
-              onClick={() => fetchSales()}
+              onClick={() => void fetchSales()}
               variant="outline"
               className="border-red-300 text-red-600 hover:bg-red-100"
             >
