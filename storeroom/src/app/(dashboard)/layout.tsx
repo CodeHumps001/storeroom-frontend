@@ -11,6 +11,7 @@ import Sidebar from "@/components/shared/sidebar";
 import { useMe } from "@/hooks/Useme";
 import WhatsAppSupport from "@/components/shared/WhatsAppSupport";
 import AiInsightShortcut from "@/components/shared/AiInsightShortcut";
+import HelpGuide from "@/components/shared/HelpGuide";
 import AuthGuard from "@/components/auth/AuthGuard";
 import BranchSwitcher from "@/components/shared/BranchSwitcher";
 import NotificationBell from "@/components/shared/NotificationBell";
@@ -23,6 +24,7 @@ const pageTitles: Record<string, string> = {
   "/sales": "Sales",
   "/reports": "Reports",
   "/insights": "AI Insights",
+  "/payouts": "Payouts",
   "/staff": "Staff",
   "/settings": "Settings",
   "/coupons": "Coupons",
@@ -207,6 +209,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           <AiInsightShortcut />
         </>
       )}
+      <HelpGuide />
     </div>
   );
 }

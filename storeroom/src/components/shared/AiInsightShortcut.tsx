@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
+import { useMe } from "@/hooks/Useme";
 
 export default function AiInsightShortcut() {
+  const { me } = useMe();
+  if (me?.entitlements?.effectivePlan !== "PRO") return null;
+
   return (
     <Link
       href="/insights"

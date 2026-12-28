@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useRegister } from "@/hooks/useRegister";
+import { normalizeGhanaPhone } from "@/lib/phone";
 
 // Organization type options based on your ENUM
 const ORGANIZATION_TYPES = [
@@ -64,6 +65,7 @@ export default function RegisterPage() {
     confirmPassword: "",
   });
   const [fieldErrors, setFieldErrors] = useState<Partial<RegisterData>>({});
+  const [submitted, setSubmitted] = useState(false);
 
   const { register, loading, error } = useRegister();
 
@@ -91,8 +93,8 @@ export default function RegisterPage() {
     }
     if (!formData.contact.trim()) {
       errors.contact = "Contact number is required";
-    } else if (!/^\+?[\d\s-]{10,}$/.test(formData.contact)) {
-      errors.contact = "Enter a valid phone number";
+    } else if (!normalizeGhanaPhone(formData.contact)) {
+      errors.contact = "Enter a valid Ghanaian number with 9 local digits";
     }
 
     setFieldErrors(errors);
@@ -150,6 +152,7 @@ export default function RegisterPage() {
         formData.email,
         formData.password,
       );
+      setSubmitted(true);
     } catch (err) {
       console.error("Registration failed:", err);
     }
@@ -189,7 +192,7 @@ export default function RegisterPage() {
 
             <div className="max-w-xl">
               <div className="mb-6 inline-flex items-center rounded-full border border-orange-300/20 bg-orange-500/10 px-4 py-2 text-sm font-semibold text-orange-300">
-                Start Your Free Trial
+                Apply to get started
               </div>
               <h2 className="text-5xl font-black leading-[1.05] tracking-tight">
                 Bring your shop into focus with
@@ -210,6 +213,19 @@ export default function RegisterPage() {
         {/* RIGHT SIDE - Compact Multi-step Form */}
         <section className="flex items-center justify-center bg-[#fbfaf8] p-4 sm:p-6">
           <div className="w-full max-w-md">
+            {submitted ? (
+              <div role="status" className="rounded-3xl border border-orange-100 bg-white p-8 text-center shadow-xl shadow-orange-950/5">
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-orange-100 text-2xl font-bold text-orange-700">✓</div>
+                <h2 className="mt-5 text-2xl font-extrabold tracking-tight">Application received</h2>
+                <p className="mt-3 text-sm leading-6 text-zinc-600">
+                  Storeroom will review {formData.organizationName}. We&apos;ll send an SMS to {normalizeGhanaPhone(formData.contact)} when your account is approved. You can sign in after approval.
+                </p>
+                <Link href="/login" className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-600">
+                  Go to sign in
+                </Link>
+              </div>
+            ) : (
+              <>
             {/* Mobile Logo */}
             <div className="mb-6 flex items-center justify-start gap-3 lg:hidden">
               <div className="relative h-10 w-10 overflow-hidden rounded-xl">
@@ -267,7 +283,7 @@ export default function RegisterPage() {
               </h2>
               <p className="text-sm text-zinc-500">
                 {step === 1
-                  ? "Let's start with your organization details"
+                  ? "New organizations are reviewed before dashboard access is enabled."
                   : "Almost there! Set up your login credentials"}
               </p>
             </div>
@@ -372,7 +388,7 @@ export default function RegisterPage() {
                         <Input
                           id="contact"
                           type="tel"
-                          placeholder="+1 234 567 8900"
+                          placeholder="0241234567 or +233241234567"
                           className="mt-1.5 h-10 border-zinc-300 bg-transparent text-sm focus-visible:border-orange-500 focus-visible:ring-0 dark:border-zinc-700"
                           value={formData.contact}
                           onChange={handleChange}
@@ -382,6 +398,9 @@ export default function RegisterPage() {
                             {fieldErrors.contact}
                           </p>
                         )}
+                        <p className="mt-1 text-xs text-zinc-500">
+                          Enter a Ghana number with or without the leading 0 or +233 country code.
+                        </p>
                       </div>
 
                       <Button
@@ -524,6 +543,8 @@ export default function RegisterPage() {
                 Sign in
               </Link>
             </p>
+              </>
+            )}
           </div>
         </section>
       </div>

@@ -46,6 +46,13 @@ export default function RealtimeSync() {
       }
       window.dispatchEvent(new CustomEvent("storeroom:data-updated", { detail: update }));
     });
+    socket.on("platform:update", (update: { entities: string[]; occurredAt: string }) => {
+      window.dispatchEvent(
+        new CustomEvent("storeroom:data-updated", {
+          detail: { ...update, branchId: null, scope: "platform" },
+        }),
+      );
+    });
     socket.on("connect_error", (error) => {
       console.error("Realtime connection failed:", error.message);
     });

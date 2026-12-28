@@ -1,12 +1,9 @@
 import { useState } from "react";
 import apiRequest from "@/lib/api";
-import { getToken, saveToken } from "@/lib/auth";
-import { useRouter } from "next/navigation";
 
 export const useRegister = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
 
   const register = async (
     organizationName: string,
@@ -34,17 +31,6 @@ export const useRegister = () => {
           role: "OWNER", // Adding the role as specified in your backend
         }),
       });
-
-      // Save the token if registration is successful
-      if (response.token) {
-        saveToken(response.token);
-      }
-
-      // Optional: Get and store user info from token
-      const userInfo = getToken();
-
-      // Redirect to dashboard or login page
-      router.push("/dashboard");
 
       return response;
     } catch (err: any) {

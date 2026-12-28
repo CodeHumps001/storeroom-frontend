@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import apiRequest from "@/lib/api";
+import { useMe } from "@/hooks/Useme";
 
 interface BusinessContext {
   currency: string;
@@ -131,6 +132,7 @@ function AiAvatar({
 }
 
 function InsightsPageContent() {
+  const { me } = useMe();
   const searchParams = useSearchParams();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [question, setQuestion] = useState(
@@ -198,6 +200,22 @@ function InsightsPageContent() {
     } finally {
       setSending(false);
     }
+  }
+
+  if (!me) {
+    return <div className="grid h-full place-items-center text-sm text-zinc-500">Loading account access...</div>;
+  }
+  if (me.entitlements?.effectivePlan !== "PRO") {
+    return (
+      <div className="grid h-full place-items-center bg-white p-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+        <div className="max-w-md rounded-3xl border border-zinc-200 p-7 text-center shadow-sm dark:border-zinc-800">
+          <Sparkles className="mx-auto h-8 w-8 text-orange-500" />
+          <h1 className="mt-4 text-xl font-bold">AI Insights is a Pro feature</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-500">Upgrade your organization to Pro to ask questions about your sales, stock, and customer credit.</p>
+          <Link href="/settings" className="mt-5 inline-flex h-10 items-center rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600">View plan options</Link>
+        </div>
+      </div>
+    );
   }
 
   return (

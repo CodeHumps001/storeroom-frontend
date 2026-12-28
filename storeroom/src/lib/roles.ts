@@ -28,6 +28,7 @@ export const PROTECTED_PREFIXES = [
   "/staff",
   "/settings",
   "/credits",
+  "/payouts",
   "/coupons",
   "/pos",
   "/scan",
@@ -45,7 +46,7 @@ export const homeFor = (role: unknown) => (isRole(role) ? HOME[role] : "/dashboa
 export const canAccess = (role: unknown, pathname: string) => {
   if (role === "OWNER") return true;
   if (role === "CASHIER") return matchesPrefix(pathname, CASHIER_ROUTES);
-  if (role === "BRANCH_MANAGER") return !matchesPrefix(pathname, ["/super-admin"]);
+  if (role === "BRANCH_MANAGER") return !matchesPrefix(pathname, ["/super-admin", "/payouts"]);
   if (role === "SUPER_ADMIN") return matchesPrefix(pathname, ["/super-admin"]);
   return false;
 };

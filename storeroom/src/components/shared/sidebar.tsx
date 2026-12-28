@@ -15,6 +15,7 @@ import {
   HandCoins,
   TicketPercent,
   Sparkles,
+  Wallet,
 } from "lucide-react";
 import { deleteToken } from "@/lib/auth";
 import Image from "next/image";
@@ -36,6 +37,7 @@ const navItems: NavItem[] = [
   { href: "/insights", label: "AI Insights", icon: Sparkles },
   { href: "/staff", label: "Staff", icon: Users },
   { href: "/credits", label: "Credits", icon: HandCoins },
+  { href: "/payouts", label: "Payouts", icon: Wallet },
   { href: "/coupons", label: "Coupons", icon: TicketPercent},
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -90,11 +92,14 @@ export default function Sidebar({ onClose }: SidebarProps) {
           Menu
         </p>
         <div className="space-y-1">
-          {(me?.role === "CASHIER"
+          {          (me?.role === "CASHIER"
             ? navItems.filter((item) => item.href === "/pos")
             : me?.role === "SUPER_ADMIN"
               ? [{ href: "/super-admin", label: "Platform Admin", icon: LayoutDashboard }]
-              : navItems
+              : navItems.filter((item) =>
+                  (item.href !== "/insights" || me?.entitlements?.effectivePlan === "PRO") &&
+                  (item.href !== "/payouts" || me?.role === "OWNER"),
+                )
           ).map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);

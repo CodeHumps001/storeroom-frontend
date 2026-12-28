@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { Activity, Building2, Crown, Search, Store, TrendingUp } from "lucide-react";
+import { Activity, Building2, CheckCircle2, Crown, Search, Store, TrendingUp, Wallet, XCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,37 @@ interface PlatformOverview {
   expiredSubscriptions: number;
   monthlyRecurringRevenue: number;
   grossSales: number;
+  grossPaystackSales: number;
   recentSignups: Array<{ id: string; organizationName: string; createdAt: string; plan: string }>;
+}
+
+interface ApprovalRow {
+  id: string;
+  approvalStatus: "PENDING" | "REJECTED";
+  organizationName: string;
+  organizationType: string;
+  location: string;
+  contact: string;
+  createdAt: string;
+  users: Array<{ id: string; name: string; email: string; avatarUrl: string | null }>;
+  branches: Array<{ id: string; name: string; location: string | null; isMainBranch: boolean }>;
+}
+
+interface WithdrawalRow {
+  id: string;
+  organizationId: string;
+  organization: { id: string; organizationName: string };
+  requestedByName: string;
+  amountPesewas: number;
+  status: "PENDING" | "APPROVED" | "PROCESSING" | "PAID" | "REJECTED";
+  payoutMethod: "BANK" | "MOBILE_MONEY";
+  recipientName: string;
+  accountNumber: string;
+  bankName: string | null;
+  mobileNetwork: string | null;
+  transferReference: string | null;
+  adminNote: string | null;
+  requestedAt: string;
 }
 
 interface StoreRow {
@@ -35,6 +65,10 @@ interface StoreRow {
   branches: Array<{ id: string; name: string; isActive: boolean }>;
   productCount: number;
   totalSales: number;
+  paystackSales: number;
+  approvalStatus: "PENDING" | "APPROVED" | "REJECTED";
+  approvalSmsSentAt: string | null;
+  approvalSmsError: string | null;
 }
 
 interface Config {
@@ -62,22 +96,29 @@ const getInitials = (name: string) =>
 export default function SuperAdminPage() {
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [stores, setStores] = useState<StoreRow[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalRow[]>([]);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRow[]>([]);
   const [config, setConfig] = useState<Config | null>(null);
   const [search, setSearch] = useState("");
   const [expandedStore, setExpandedStore] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async (searchTerm = "") => {
     try {
-      const [overviewResult, storesResult, configResult] = await Promise.all([
+      const [overviewResult, storesResult, configResult, approvalsResult, withdrawalsResult] = await Promise.all([
         apiRequest("/super-admin/overview"),
         apiRequest(`/super-admin/stores${searchTerm ? `?search=${encodeURIComponent(searchTerm)}` : ""}`),
         apiRequest("/super-admin/config"),
+        apiRequest("/super-admin/approvals"),
+        apiRequest("/super-admin/withdrawals"),
       ]);
       setOverview(overviewResult.data);
       setStores(storesResult.data);
       setConfig(configResult.data);
+      setApprovals(approvalsResult.data);
+      setWithdrawals(withdrawalsResult.data);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load platform data");
@@ -87,6 +128,13 @@ export default function SuperAdminPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    const handlePlatformUpdate = () => void loadData(search);
+    window.addEventListener("storeroom:data-updated", handlePlatformUpdate);
+    return () =>
+      window.removeEventListener("storeroom:data-updated", handlePlatformUpdate);
+  }, [loadData, search]);
 
   const storeAction = async (id: string, action: Record<string, unknown>) => {
     setSaving(true);
@@ -114,6 +162,65 @@ export default function SuperAdminPage() {
     }
   };
 
+  const reviewOrganization = async (id: string, approved: boolean) => {
+    if (!approved && !window.confirm("Reject this organization application?")) return;
+    setSaving(true);
+    setNotice("");
+    try {
+      const result = await apiRequest(`/super-admin/approvals/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ approved }),
+      });
+      setNotice(result.message ?? (approved ? "Organization approved." : "Organization rejected."));
+      await loadData(search);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not review organization");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const retryApprovalSms = async (id: string) => {
+    setSaving(true);
+    setNotice("");
+    try {
+      const result = await apiRequest(`/super-admin/approvals/${id}/retry-sms`, { method: "POST" });
+      setNotice(result.message ?? "Approval SMS sent.");
+      await loadData(search);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not send approval SMS";
+      await loadData(search);
+      setError(message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateWithdrawal = async (withdrawal: WithdrawalRow, status: WithdrawalRow["status"]) => {
+    const adminNote = status === "REJECTED"
+      ? window.prompt("Add a short reason for rejecting this request:")
+      : undefined;
+    if (status === "REJECTED" && adminNote === null) return;
+    const transferReference = status === "PAID"
+      ? window.prompt("Enter the bank or Mobile Money transfer reference (optional):") ?? ""
+      : undefined;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest(`/super-admin/withdrawals/${withdrawal.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status, adminNote, transferReference }),
+      });
+      setNotice(`Withdrawal for ${withdrawal.organization.organizationName} updated to ${status.toLowerCase()}.`);
+      await loadData(search);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update withdrawal");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const statCards = overview ? [
     { title: "Stores", value: String(overview.totalStores), icon: Store },
     { title: "Branches", value: String(overview.totalBranches), icon: Building2 },
@@ -121,6 +228,7 @@ export default function SuperAdminPage() {
     { title: "Trial / Expired", value: `${overview.trialStores} / ${overview.expiredSubscriptions}`, icon: Activity },
     { title: "MRR", value: formatGHS(overview.monthlyRecurringRevenue), icon: TrendingUp },
     { title: "Gross sales", value: formatGHS(overview.grossSales), icon: TrendingUp },
+    { title: "Verified Paystack sales", value: formatGHS(overview.grossPaystackSales), icon: Wallet },
   ] : [];
 
   return (
@@ -131,6 +239,7 @@ export default function SuperAdminPage() {
         <p className="mt-1 text-sm text-zinc-500">Storeroom platform operations and plan controls.</p>
       </div>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {statCards.map(({ title, value, icon: Icon }) => (
@@ -157,6 +266,32 @@ export default function SuperAdminPage() {
       ) : null}
 
       <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><CheckCircle2 className="h-4 w-4 text-orange-500" />Organization applications for review ({approvals.length})</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          {!approvals.length ? <p className="py-4 text-sm text-zinc-500">There are no pending organization applications.</p> : approvals.map((organization) => {
+            const owner = organization.users[0];
+            return (
+              <article key={organization.id} className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-[220px] flex-1">
+                    <h3 className="font-bold">{organization.organizationName}</h3>
+                    <p className="mt-1 text-xs text-zinc-500">{organization.approvalStatus} · {organization.organizationType.replace(/_/g, " ")} · {organization.location}</p>
+                    <p className="mt-2 text-sm">{owner?.name ?? "Owner details unavailable"}{owner ? ` · ${owner.email}` : ""}</p>
+                    <p className="mt-1 text-xs text-zinc-500">Contact: {organization.contact} · Applied {new Date(organization.createdAt).toLocaleString()}</p>
+                    <p className="mt-2 text-xs text-zinc-500">Branches: {organization.branches.map((branch) => `${branch.name}${branch.location ? ` (${branch.location})` : ""}`).join(", ") || "None"}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button disabled={saving} onClick={() => void reviewOrganization(organization.id, true)} className="bg-orange-500 text-white hover:bg-orange-600"><CheckCircle2 className="mr-1.5 h-4 w-4" />{organization.approvalStatus === "REJECTED" ? "Reconsider & approve" : "Approve"}</Button>
+                    {organization.approvalStatus === "PENDING" && <Button disabled={saving} variant="outline" onClick={() => void reviewOrganization(organization.id, false)} className="text-red-600"><XCircle className="mr-1.5 h-4 w-4" />Reject</Button>}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
         <CardHeader><CardTitle className="text-base">Stores</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div className="relative max-w-sm">
@@ -166,7 +301,7 @@ export default function SuperAdminPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[950px] text-left text-xs">
               <thead className="border-b border-zinc-200 bg-zinc-50/80 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <tr>{["Store / Owner", "Location", "Plan", "Branches", "Products", "Sales volume", "Created", "Actions"].map((heading) => <th key={heading} className="px-3 py-2 font-semibold">{heading}</th>)}</tr>
+                <tr>{["Store / Owner", "Location", "Plan", "Branches", "Products", "Sales volume", "Paystack volume", "Created", "Actions"].map((heading) => <th key={heading} className="px-3 py-2 font-semibold">{heading}</th>)}</tr>
               </thead>
               <tbody>
                 {stores.map((store) => (
@@ -200,10 +335,11 @@ export default function SuperAdminPage() {
                       </div>
                     </td>
                     <td className="px-3 py-3">{store.location}</td>
-                    <td className="px-3 py-3">{store.plan} · {store.subscriptionStatus}{store.isSuspended ? " · Suspended" : ""}<p className="text-zinc-500">{store.trialEnd ? `Trial to ${new Date(store.trialEnd).toLocaleDateString()}` : ""}</p></td>
+                    <td className="px-3 py-3">{store.plan} · {store.subscriptionStatus}{store.isSuspended ? " · Suspended" : ""}<p className="text-zinc-500">{store.trialEnd ? `Trial to ${new Date(store.trialEnd).toLocaleDateString()}` : ""}</p>{store.approvalSmsError && <p className="max-w-40 whitespace-normal text-red-600">{store.approvalSmsError}</p>}{store.approvalStatus === "APPROVED" && !store.approvalSmsSentAt && <Button size="sm" variant="outline" disabled={saving} onClick={() => void retryApprovalSms(store.id)}>Send / retry approval SMS</Button>}</td>
                     <td className="px-3 py-3">{store.branchCount}<button onClick={() => setExpandedStore(expandedStore === store.id ? null : store.id)} className="ml-2 text-orange-600">Inspect</button></td>
                     <td className="px-3 py-3">{store.productCount}</td>
                     <td className="px-3 py-3">{formatGHS(store.totalSales)}</td>
+                    <td className="px-3 py-3">{formatGHS(store.paystackSales)}</td>
                     <td className="px-3 py-3">{new Date(store.createdAt).toLocaleDateString()}</td>
                     <td className="px-3 py-3">
                       <div className="flex gap-1">
@@ -215,10 +351,43 @@ export default function SuperAdminPage() {
                     </td>
                   </tr>
                 ))}
-                {!stores.length && <tr><td colSpan={8} className="py-8 text-center text-zinc-500">No stores found.</td></tr>}
+                {!stores.length && <tr><td colSpan={9} className="py-8 text-center text-zinc-500">No stores found.</td></tr>}
               </tbody>
             </table>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+        <CardHeader><CardTitle className="text-base">Organization withdrawal requests</CardTitle></CardHeader>
+        <CardContent>
+          {!withdrawals.length ? <p className="py-5 text-sm text-zinc-500">No withdrawal requests yet.</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1050px] text-left text-xs">
+                <thead className="border-b border-zinc-200 bg-zinc-50/80 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/70">
+                  <tr>{["Organization / requester", "Amount", "Destination", "Status", "Requested", "Actions"].map((heading) => <th key={heading} className="px-3 py-2 font-semibold">{heading}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {withdrawals.map((withdrawal) => (
+                    <tr key={withdrawal.id} className="border-b border-zinc-100 align-top dark:border-zinc-800">
+                      <td className="px-3 py-3"><p className="font-semibold">{withdrawal.organization.organizationName}</p><p className="text-zinc-500">{withdrawal.requestedByName}</p></td>
+                      <td className="px-3 py-3 font-semibold">{formatGHS(withdrawal.amountPesewas / 100)}</td>
+                      <td className="px-3 py-3">{withdrawal.payoutMethod === "BANK" ? `${withdrawal.bankName} · ${withdrawal.accountNumber}` : `${withdrawal.mobileNetwork} · ${withdrawal.accountNumber}`}<p className="text-zinc-500">{withdrawal.recipientName}</p>{withdrawal.transferReference && <p className="text-zinc-500">Ref: {withdrawal.transferReference}</p>}</td>
+                      <td className="px-3 py-3 font-semibold">{withdrawal.status}{withdrawal.adminNote && <p className="max-w-48 whitespace-normal font-normal text-zinc-500">{withdrawal.adminNote}</p>}</td>
+                      <td className="px-3 py-3">{new Date(withdrawal.requestedAt).toLocaleString()}</td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-wrap gap-1">
+                          {withdrawal.status === "PENDING" && <><Button size="sm" disabled={saving} onClick={() => void updateWithdrawal(withdrawal, "APPROVED")}>Approve</Button><Button size="sm" variant="outline" disabled={saving} onClick={() => void updateWithdrawal(withdrawal, "REJECTED")}>Reject</Button></>}
+                          {withdrawal.status === "APPROVED" && <><Button size="sm" disabled={saving} onClick={() => void updateWithdrawal(withdrawal, "PROCESSING")}>Start processing</Button><Button size="sm" variant="outline" disabled={saving} onClick={() => void updateWithdrawal(withdrawal, "REJECTED")}>Reject</Button></>}
+                          {withdrawal.status === "PROCESSING" && <Button size="sm" disabled={saving} onClick={() => void updateWithdrawal(withdrawal, "PAID")}>Mark paid</Button>}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
