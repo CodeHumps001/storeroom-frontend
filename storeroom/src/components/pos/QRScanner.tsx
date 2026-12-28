@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { Flashlight, FlashlightOff } from "lucide-react";
 
@@ -9,6 +9,19 @@ interface QRScannerProps {
   /** Ignore the same code if it's read again within this many ms. */
   cooldownMs?: number;
 }
+
+type CameraDevice = Awaited<ReturnType<typeof Html5Qrcode.getCameras>>[number];
+
+const cameraConstraints = (cameraId?: string): MediaTrackConstraints => ({
+  ...(cameraId
+    ? { deviceId: { exact: cameraId } }
+    : { facingMode: { ideal: "environment" } }),
+  width: { ideal: 1920 },
+  height: { ideal: 1080 },
+});
+
+const scanConfig = { fps: 10 };
+const rearCameraLabel = /\b(back|rear|environment|world)\b/i;
 
 function friendlyError(err: unknown) {
   const msg = String(err);
@@ -25,16 +38,27 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [torchOn, setTorchOn] = useState(false);
+  const [cameras, setCameras] = useState<CameraDevice[]>([]);
+  const [selectedCameraId, setSelectedCameraId] = useState("");
+  const [cameraReady, setCameraReady] = useState(false);
+  const lastScanRef = useRef({ text: "", at: 0 });
 
   useEffect(() => {
     onScanRef.current = onScan;
   }, [onScan]);
 
+  const handleDecoded = useCallback((text: string) => {
+    const now = Date.now();
+    const last = lastScanRef.current;
+    if (text === last.text && now - last.at < cooldownMs) return;
+    lastScanRef.current = { text, at: now };
+    onScanRef.current(text);
+  }, [cooldownMs]);
+
   useEffect(() => {
     let cancelled = false;
     let scanner: Html5Qrcode | null = null;
-    let startPromise: Promise<unknown> | null = null;
-    const last = { text: "", at: 0 };
+    let startPromise: Promise<null> | null = null;
 
     const initialize = async () => {
       if (!window.isSecureContext) {
@@ -63,26 +87,33 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
         ],
       });
       scannerRef.current = scanner;
+
+      let devices: CameraDevice[] = [];
+      try {
+        devices = await Html5Qrcode.getCameras();
+      } catch (err) {
+        if (!cancelled) setError(friendlyError(err));
+      }
+
+      if (cancelled) return;
+
+      const rearCamera = devices.find((device) => rearCameraLabel.test(device.label));
+      const initialCameraId = rearCamera?.id ?? "";
+      setCameras(devices);
+      setSelectedCameraId(initialCameraId);
+
       try {
         startPromise = scanner.start(
-          { facingMode: "environment" },
-          {
-            fps: 10,
-            videoConstraints: {
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-          },
-          (text) => {
-            const now = Date.now();
-            if (text === last.text && now - last.at < cooldownMs) return;
-            last.text = text;
-            last.at = now;
-            onScanRef.current(text);
-          },
+          cameraConstraints(initialCameraId || undefined),
+          scanConfig,
+          handleDecoded,
           () => {},
         );
         await startPromise;
+        if (!cancelled) {
+          setCameraReady(true);
+          setError(null);
+        }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err));
       }
@@ -95,14 +126,34 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
         void (startPromise?.catch(() => undefined) ?? Promise.resolve())
           .then(async () => {
             if (!scanner) return;
-            await scanner.stop();
+            if (scanner.isScanning) await scanner.stop();
             scanner.clear();
           })
           .catch(() => undefined);
       }
       scannerRef.current = null;
     };
-  }, [regionId, cooldownMs]);
+  }, [handleDecoded, regionId]);
+
+  const switchCamera = async (cameraId: string) => {
+    const scanner = scannerRef.current;
+    if (!scanner || !cameraReady || cameraId === selectedCameraId) return;
+
+    setError(null);
+    try {
+      if (scanner.isScanning) await scanner.stop();
+      await scanner.start(
+        cameraConstraints(cameraId || undefined),
+        scanConfig,
+        handleDecoded,
+        () => {},
+      );
+      setSelectedCameraId(cameraId);
+      setTorchOn(false);
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  };
 
   const toggleTorch = async () => {
     const scanner = scannerRef.current;
@@ -128,6 +179,25 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
           className="pointer-events-none absolute inset-x-5 top-1/2 h-24 -translate-y-1/2 rounded-xl border-2 border-emerald-400/80 shadow-[0_0_0_999px_rgba(0,0,0,.12)]"
         />
       </div>
+      {cameras.length > 1 && (
+        <label className="mt-3 flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+          Camera
+          <select
+            aria-label="Select camera"
+            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+            value={selectedCameraId}
+            disabled={!cameraReady}
+            onChange={(event) => void switchCamera(event.target.value)}
+          >
+            <option value="">Auto (rear camera preferred)</option>
+            {cameras.map((camera, index) => (
+              <option key={camera.id} value={camera.id}>
+                {camera.label || `Camera ${index + 1}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button
         type="button"
         onClick={() => void toggleTorch()}
@@ -143,7 +213,7 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
       )}
       {!error && (
         <p className="mt-2 text-center text-xs text-zinc-500">
-          Center the full barcode in the guide and hold it steady.
+          Use the rear camera. Center the full barcode in the guide, keep it in focus, and hold steady.
         </p>
       )}
     </div>
