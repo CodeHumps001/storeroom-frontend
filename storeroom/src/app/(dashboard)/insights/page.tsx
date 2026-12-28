@@ -167,7 +167,7 @@ export default function InsightsPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-white pt-[env(safe-area-inset-top)] text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="flex h-full min-h-0 flex-col bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-zinc-200 px-3 dark:border-zinc-800 sm:px-5">
         <Link
           href="/dashboard"
