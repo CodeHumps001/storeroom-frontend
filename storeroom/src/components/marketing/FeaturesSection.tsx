@@ -14,28 +14,28 @@ const featureCards = [
   {
     icon: ScanLine,
     title: "Inventory that stays current",
-    body: "Scan manufacturer barcodes, see branch-level quantities, and spot low stock before customers do.",
+    body: "Scan manufacturer barcodes, see branch-level quantities, and ask Storeroom AI what stock needs attention.",
     label: "BARCODE READY",
     visual: "scan",
   },
   {
     icon: Banknote,
     title: "Cash, Mobile Money & Credit Checkout",
-    body: "Take cash or Mobile Money at the counter, or record credit sales with balances tracked in the customer ledger.",
+    body: "Record every sale, then ask Storeroom AI to compare sales or find your best-selling products.",
     label: "CASH · MOMO · CREDIT",
     visual: "payments",
   },
   {
     icon: Boxes,
     title: "Multi-branch management",
-    body: "Track stock and sales across multiple shop locations from one account, with a shared product catalogue and location-level quantities.",
+    body: "Track stock and sales across locations, then ask Storeroom AI about the branch you have selected.",
     label: "MULTI-BRANCH",
     visual: "branches",
   },
   {
     icon: Receipt,
     title: "A credit ledger you can trust",
-    body: "Record who owes what, capture repayments, and keep every balance connected to its sale.",
+    body: "Record who owes what and ask Storeroom AI for a clear summary of outstanding credit.",
     label: "CUSTOMER CREDIT",
     visual: "credit",
   },
@@ -49,7 +49,7 @@ const featureCards = [
   {
     icon: Smartphone,
     title: "Receipts in a tap",
-    body: "Send digital receipts, print at the counter, or share a receipt link with your customer.",
+    body: "Send digital receipts, print at the counter, or share a receipt link. Recorded sales also power AI insights.",
     label: "DIGITAL · SMS · PRINT",
     visual: "receipt",
   },
@@ -160,7 +160,7 @@ export default function FeaturesSection() {
             The tools behind a shop that runs smoothly.
           </h2>
           <p className="mt-4 text-sm leading-6 text-slate-600 sm:text-base">
-            From a barcode at the counter to stock across branches, keep the day-to-day under control.
+            Run your day-to-day with clear tools, then ask Storeroom AI about sales, stock, and customer credit in plain language.
           </p>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

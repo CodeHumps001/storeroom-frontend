@@ -1,6 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   ArrowLeft,
   Bot,
@@ -12,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import apiRequest from "@/lib/api";
 
 interface BusinessContext {
@@ -99,9 +106,36 @@ function formatDate(value: string) {
   });
 }
 
-export default function InsightsPage() {
+function AiAvatar({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative grid shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-400 via-orange-500 to-rose-500 text-white shadow-sm shadow-orange-500/25 ${
+        compact ? "h-8 w-8" : "h-10 w-10"
+      } ${className}`}
+    >
+      <Bot className={compact ? "h-4 w-4" : "h-5 w-5"} />
+      {!compact && (
+        <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-white text-orange-500 shadow-sm">
+          <Sparkles className="h-2.5 w-2.5" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function InsightsPageContent() {
+  const searchParams = useSearchParams();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(
+    () => searchParams.get("question")?.slice(0, 2000) ?? "",
+  );
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollContainer = useRef<HTMLDivElement>(null);
@@ -176,9 +210,7 @@ export default function InsightsPage() {
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
-          <Sparkles className="h-5 w-5" />
-        </div>
+        <AiAvatar />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-bold">Storeroom AI</h1>
           <p className="text-xs text-zinc-500">Business insights</p>
@@ -194,12 +226,18 @@ export default function InsightsPage() {
           {messages.length === 0 && (
             <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center py-6">
               <div className="mb-5 flex items-start gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300">
-                  <Bot className="h-5 w-5" />
-                </div>
+                <AiAvatar />
                 <div>
                   <p className="font-bold text-zinc-900 dark:text-zinc-100">
-                    Hi! What would you like to know?
+                    Hi{" "}
+                    <span
+                      className="storeroom-ai-wave inline-block"
+                      role="img"
+                      aria-label="waving hand"
+                    >
+                      👋
+                    </span>
+                    ! What would you like to know?
                   </p>
                   <p className="mt-1 text-sm leading-5 text-zinc-500">
                     I can help with sales, stock, products, and outstanding
@@ -230,9 +268,7 @@ export default function InsightsPage() {
               }`}
             >
               {message.role === "assistant" && (
-                <div className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
-                  <Bot className="h-4 w-4" />
-                </div>
+                <AiAvatar compact className="mt-1 rounded-xl" />
               )}
               <div
                 className={`max-w-[88%] rounded-2xl px-3.5 py-3 sm:max-w-[82%] sm:px-4 ${
@@ -346,5 +382,13 @@ export default function InsightsPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function InsightsPage() {
+  return (
+    <Suspense fallback={null}>
+      <InsightsPageContent />
+    </Suspense>
   );
 }

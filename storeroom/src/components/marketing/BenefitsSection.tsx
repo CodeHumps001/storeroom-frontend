@@ -1,7 +1,7 @@
 const benefits = [
   { value: "Fast", label: "Checkout built for busy counters" },
-  { value: "Live", label: "Stock visibility across branches" },
-  { value: "Clear", label: "Credit balances, never guesswork" },
+  { value: "Live", label: "Branch stock and AI reorder insights" },
+  { value: "Clear", label: "Credit balances with plain-language AI answers" },
   { value: "Cloud", label: "Secure access from anywhere" },
 ];
 

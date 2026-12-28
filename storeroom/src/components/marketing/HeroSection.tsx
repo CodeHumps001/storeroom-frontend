@@ -2,12 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, Boxes, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { ArrowDownRight, ArrowRight, Boxes, Sparkles, Zap } from "lucide-react";
 import { InstallAppButton } from "@/components/shared/InstallPrompt";
+import { getToken } from "@/lib/auth";
 
 interface HeroSectionProps {
   trialLengthDays: number | null;
 }
+
+const aiQuestionSuggestions = [
+  "How are my sales doing?",
+  "What stock should I reorder?",
+  "Which products sell best?",
+];
 
 function HeroDashboardPreview() {
   return (
@@ -43,8 +52,8 @@ function HeroDashboardPreview() {
           <Zap className="h-4 w-4" />
         </span>
         <span>
-          <span className="block text-[10px] font-bold text-slate-800">One clear view</span>
-          <span className="mt-0.5 block text-[10px] text-slate-500">Sales, stock &amp; branches</span>
+          <span className="block text-[10px] font-bold text-slate-800">Ask Storeroom AI</span>
+          <span className="mt-0.5 block text-[10px] text-slate-500">Sales, stock &amp; credit answers</span>
         </span>
       </div>
       <div className="hero-dashboard-chip-reverse absolute right-0 bottom-[16%] z-10 hidden items-center gap-2 rounded-2xl border border-white bg-white/95 p-3 shadow-xl 2xl:-right-44 2xl:flex">
@@ -61,6 +70,26 @@ function HeroDashboardPreview() {
 }
 
 export default function HeroSection({ trialLengthDays }: HeroSectionProps) {
+  const router = useRouter();
+  const [question, setQuestion] = useState("");
+
+  function openAiInsights(rawQuestion: string) {
+    const cleanQuestion = rawQuestion.trim();
+    if (!cleanQuestion) return;
+
+    const destination = `/insights?question=${encodeURIComponent(cleanQuestion)}`;
+    if (getToken()) {
+      router.push(destination);
+    } else {
+      router.push(`/login?next=${encodeURIComponent(destination)}`);
+    }
+  }
+
+  function handleAskQuestion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    openAiInsights(question);
+  }
+
   return (
     <section className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_50%_8%,rgba(251,146,60,.2),transparent_42%),linear-gradient(180deg,#fffaf4_0%,#fbfaf8_86%)] pt-24 sm:pt-28">
       <div className="pointer-events-none absolute -right-36 top-32 -z-10 h-[520px] w-[520px] rounded-full border-[80px] border-orange-100/60" />
@@ -81,7 +110,65 @@ export default function HeroSection({ trialLengthDays }: HeroSectionProps) {
             account. Check out with cash, Mobile Money, or credit, with each
             credit sale tracked in your customer ledger.
           </p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <div className="mx-auto mt-7 max-w-2xl">
+            <form
+              onSubmit={handleAskQuestion}
+              className="rounded-3xl border border-orange-200/80 bg-white p-2 text-left shadow-[0_20px_60px_-32px_rgba(234,88,12,.45)] ring-1 ring-white"
+            >
+              <p className="flex items-center gap-2 px-3 pt-2 text-xs font-bold text-slate-700">
+                <Sparkles className="h-4 w-4 text-orange-500" />
+                Storeroom AI
+              </p>
+              <label className="sr-only" htmlFor="landing-ai-question">
+                Ask Storeroom AI about your business
+              </label>
+              <div className="flex items-end gap-2">
+                <textarea
+                  id="landing-ai-question"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  maxLength={2000}
+                  rows={2}
+                  placeholder="Ask about your sales, stock, or products..."
+                  className="min-h-12 flex-1 resize-none bg-transparent px-3 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+                />
+                <button
+                  type="submit"
+                  disabled={!question.trim()}
+                  aria-label="Ask Storeroom AI"
+                  className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <ArrowRight className="h-5 w-5" />
+                </button>
+              </div>
+            </form>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500">
+                <Sparkles className="h-3.5 w-3.5 text-orange-500" />
+                Try asking
+              </span>
+              {aiQuestionSuggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => setQuestion(suggestion)}
+                  className="rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-800"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              Sign in to get AI insights from your store data.
+            </p>
+          </div>
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
               href="/register"
               className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-orange-500 px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-14px_rgba(234,88,12,.8)] transition hover:-translate-y-0.5 hover:bg-orange-600"

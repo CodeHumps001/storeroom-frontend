@@ -168,6 +168,29 @@ html.scroll-reveals-ready [data-scroll-reveal].scroll-revealed {
   }
 }
 
+@keyframes storeroom-ai-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  15%, 45% {
+    transform: rotate(18deg);
+  }
+  30%, 60% {
+    transform: rotate(-10deg);
+  }
+}
+
+.storeroom-ai-wave {
+  transform-origin: 70% 70%;
+  animation: storeroom-ai-wave 1.4s ease-in-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storeroom-ai-wave {
+    animation: none;
+  }
+}
+
 .hero-dashboard-float {
   animation: hero-dashboard-float 8s ease-in-out infinite;
 }

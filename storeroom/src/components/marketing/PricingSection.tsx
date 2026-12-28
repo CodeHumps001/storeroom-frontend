@@ -29,6 +29,7 @@ export default function PricingSection({ plan, pricingError }: PricingSectionPro
     `Up to ${plan.proStaffLimit} staff`,
     "Cash, MoMo & Credit POS checkout",
     "Credit sales ledger",
+    "AI insights for sales, stock & credit",
     "Advanced analytics",
     "Digital receipts",
   ];
