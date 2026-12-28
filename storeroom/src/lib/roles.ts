@@ -16,7 +16,7 @@ export const HOME: Record<Role, string> = {
 };
 
 /** Cashiers may ONLY open these. Owners may open everything. */
-export const CASHIER_ROUTES = ["/pos", "/scan"];
+export const CASHIER_ROUTES = ["/pos", "/scan", "/guide"];
 
 /** Pages that require a login (used by middleware). Add new top-level pages here. */
 export const PROTECTED_PREFIXES = [
@@ -28,6 +28,7 @@ export const PROTECTED_PREFIXES = [
   "/staff",
   "/settings",
   "/credits",
+  "/guide",
   "/payouts",
   "/coupons",
   "/pos",
@@ -47,7 +48,7 @@ export const canAccess = (role: unknown, pathname: string) => {
   if (role === "OWNER") return true;
   if (role === "CASHIER") return matchesPrefix(pathname, CASHIER_ROUTES);
   if (role === "BRANCH_MANAGER") return !matchesPrefix(pathname, ["/super-admin", "/payouts"]);
-  if (role === "SUPER_ADMIN") return matchesPrefix(pathname, ["/super-admin"]);
+  if (role === "SUPER_ADMIN") return matchesPrefix(pathname, ["/super-admin", "/guide"]);
   return false;
 };
 

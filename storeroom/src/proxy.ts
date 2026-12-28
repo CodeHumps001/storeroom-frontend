@@ -68,6 +68,7 @@ export const config = {
     "/staff/:path*",
     "/settings/:path*",
     "/credits/:path*",
+    "/guide/:path*",
     "/payouts/:path*",
     "/pos/:path*",
     "/scan/:path*",

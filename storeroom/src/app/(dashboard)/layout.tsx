@@ -24,6 +24,7 @@ const pageTitles: Record<string, string> = {
   "/sales": "Sales",
   "/reports": "Reports",
   "/insights": "AI Insights",
+  "/guide": "Storeroom Guide",
   "/payouts": "Payouts",
   "/staff": "Staff",
   "/settings": "Settings",
@@ -57,6 +58,7 @@ export default function DashboardLayout({
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isInsights = pathname === "/insights";
+  const isGuide = pathname === "/guide";
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { me, refetch } = useMe();
 
@@ -194,7 +196,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* Page content */}
         <main
           className={
-            isInsights
+            isInsights || isGuide
               ? "flex-1 min-h-0 overflow-hidden p-0"
               : "flex-1 overflow-y-auto p-4 md:p-6 lg:p-7"
           }
@@ -203,13 +205,13 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {!isInsights && (
+      {!isInsights && !isGuide && (
         <>
           <WhatsAppSupport />
           <AiInsightShortcut />
+          <HelpGuide />
         </>
       )}
-      <HelpGuide />
     </div>
   );
 }
