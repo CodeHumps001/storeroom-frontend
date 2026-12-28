@@ -150,11 +150,52 @@ html.scroll-reveals-ready [data-scroll-reveal].scroll-revealed {
   will-change: auto;
 }
 
+@keyframes hero-dashboard-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes hero-dashboard-glow {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.hero-dashboard-float {
+  animation: hero-dashboard-float 8s ease-in-out infinite;
+}
+
+.hero-dashboard-glow {
+  animation: hero-dashboard-glow 7s ease-in-out infinite;
+}
+
+.hero-dashboard-chip {
+  animation: hero-dashboard-float 7s ease-in-out infinite;
+}
+
+.hero-dashboard-chip-reverse {
+  animation: hero-dashboard-float 8s ease-in-out -2s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.scroll-reveals-ready [data-scroll-reveal] {
     opacity: 1 !important;
     translate: none !important;
     transition: none !important;
     will-change: auto;
+  }
+
+  .hero-dashboard-float,
+  .hero-dashboard-glow,
+  .hero-dashboard-chip,
+  .hero-dashboard-chip-reverse {
+    animation: none !important;
   }
 }

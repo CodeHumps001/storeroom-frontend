@@ -34,7 +34,7 @@ type PlanConfig = {
   freeBranchLimit: number;
   freeStaffLimit: number;
   proStaffLimit: number;
-  trialLengthDays: number;
+  trialLengthDays: number | null;
 };
 
 const defaultPlan: PlanConfig = {
@@ -43,7 +43,7 @@ const defaultPlan: PlanConfig = {
   freeBranchLimit: 1,
   freeStaffLimit: 1,
   proStaffLimit: 5,
-  trialLengthDays: 14,
+  trialLengthDays: null,
 };
 
 const benefits = [
@@ -217,14 +217,31 @@ export default function LandingPageRedesign() {
 
   useEffect(() => {
     let active = true;
-    apiRequest("/public/plans")
-      .then((response) => {
-        if (active) setPlan({ ...defaultPlan, ...response.data });
-      })
-      .catch(() => {
+    const refreshPlan = async () => {
+      try {
+        const response = await apiRequest("/public/plans", { cache: "no-store" });
+        if (!active) return;
+        const configuredDays = response.data?.trialLengthDays;
+        setPlan({
+          ...defaultPlan,
+          ...response.data,
+          trialLengthDays:
+            typeof configuredDays === "number" && configuredDays > 0
+              ? configuredDays
+              : null,
+        });
+        setPricingError(false);
+      } catch {
         if (active) setPricingError(true);
-      });
-    return () => { active = false; };
+      }
+    };
+
+    void refreshPlan();
+    window.addEventListener("focus", refreshPlan);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshPlan);
+    };
   }, []);
 
   useEffect(() => {
@@ -283,7 +300,7 @@ export default function LandingPageRedesign() {
           <div className="hidden items-center gap-3 md:flex">
             <Link href="/login" className="px-3 py-2 text-sm font-semibold text-slate-600 transition hover:text-slate-950">Sign in</Link>
             <Link href="/register" className="inline-flex h-11 items-center gap-2 rounded-full bg-orange-500 px-5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(234,88,12,.7)] transition hover:-translate-y-0.5 hover:bg-orange-600">
-              Start 14-day trial <ArrowRight className="h-4 w-4" />
+              Start {plan.trialLengthDays ? `${plan.trialLengthDays}-day ` : ""}trial <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
           <button type="button" className="rounded-xl p-2 text-slate-700 lg:hidden" aria-label={mobileMenuOpen ? "Close menu" : "Open menu"} onClick={() => setMobileMenuOpen((value) => !value)}>
@@ -296,60 +313,65 @@ export default function LandingPageRedesign() {
         </div>}
       </header>
 
-      <section className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_75%_12%,rgba(251,146,60,.18),transparent_35%),linear-gradient(180deg,#fffaf4_0%,#fbfaf8_82%)] pt-28 sm:pt-36">
-        <div className="pointer-events-none absolute -right-36 top-36 -z-10 h-[520px] w-[520px] rounded-full border-[80px] border-orange-100/60" />
+      <section className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_50%_8%,rgba(251,146,60,.2),transparent_42%),linear-gradient(180deg,#fffaf4_0%,#fbfaf8_86%)] pt-24 sm:pt-28">
+        <div className="pointer-events-none absolute -right-36 top-32 -z-10 h-[520px] w-[520px] rounded-full border-[80px] border-orange-100/60" />
         <div className="pointer-events-none absolute -left-20 top-72 -z-10 h-64 w-64 rounded-full bg-amber-100/50 blur-3xl" />
-        <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 pb-28 sm:px-7 lg:grid-cols-[.95fr_1.05fr] lg:gap-10 lg:pb-36">
-          <div data-scroll-reveal className="relative z-10 max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-3.5 py-2 text-[11px] font-bold uppercase tracking-[.12em] text-orange-800 shadow-sm">
+        <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-7 sm:pb-32">
+          <div id="demo" data-scroll-reveal className="relative mx-auto max-w-[1180px] scroll-mt-24">
+            <div className="hero-dashboard-glow pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 rounded-[35%] bg-[radial-gradient(ellipse,rgba(251,146,60,.2),rgba(16,185,129,.08)_42%,transparent_72%)] blur-3xl" />
+            <div className="hero-dashboard-float overflow-hidden rounded-[26px] border border-white bg-white p-2 shadow-[0_40px_100px_-44px_rgba(15,23,42,.4)] ring-1 ring-slate-200/80 sm:rounded-[32px] sm:p-3">
+              <div className="flex h-10 items-center justify-between rounded-t-[18px] border-b border-slate-100 bg-white px-3 sm:h-12 sm:px-5">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                </div>
+                <span className="text-[10px] font-semibold text-slate-500 sm:text-xs">Storeroom · Business dashboard</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700 sm:px-3 sm:text-[10px]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />Live</span>
+              </div>
+              <Image
+                src="/images/dashboard-preview.png"
+                alt="Storeroom dashboard with live revenue, sales, stock, and payment analytics"
+                width={1600}
+                height={768}
+                priority
+                sizes="(max-width: 1280px) 100vw, 1180px"
+                className="block h-auto w-full rounded-b-[18px] sm:rounded-b-[22px]"
+              />
+            </div>
+            <div className="hero-dashboard-chip absolute left-0 top-1/4 z-10 hidden items-center gap-2 rounded-2xl border border-white bg-white/95 p-3 shadow-xl 2xl:-left-44 2xl:flex">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><Zap className="h-4 w-4" /></span>
+              <span><span className="block text-[10px] font-bold text-slate-800">One clear view</span><span className="mt-0.5 block text-[10px] text-slate-500">Sales, stock &amp; branches</span></span>
+            </div>
+            <div className="hero-dashboard-chip-reverse absolute right-0 bottom-[16%] z-10 hidden items-center gap-2 rounded-2xl border border-white bg-white/95 p-3 shadow-xl 2xl:-right-44 2xl:flex">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-100 text-orange-700"><Boxes className="h-4 w-4" /></span>
+              <span><span className="block text-[10px] font-bold text-slate-800">Built for busy shops</span><span className="mt-0.5 block text-[10px] text-slate-500">Ready at every counter</span></span>
+            </div>
+          </div>
+
+          <div data-scroll-reveal style={{ transitionDelay: "120ms" }} className="mx-auto mt-12 max-w-4xl text-center sm:mt-16">
+            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/85 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-orange-800 shadow-sm sm:text-[11px]">
               <span className="h-2 w-2 rounded-full bg-orange-500" /> Built for modern retail &amp; wholesale in Ghana <span aria-hidden="true">🇬🇭</span>
             </div>
-            <h1 className="mt-7 max-w-[720px] text-[clamp(2.7rem,6vw,5.25rem)] font-extrabold leading-[1.02] tracking-[-.065em] text-slate-950">
+            <h1 className="mx-auto mt-6 max-w-4xl text-[clamp(2.6rem,6vw,5.1rem)] font-extrabold leading-[1.03] tracking-[-.065em] text-slate-950">
               Run every counter, shelf, and branch from <span className="text-orange-600">one smart POS.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
+            <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
               Stop losing money to stock shortages, unrecorded credit sales, and manual books. Track inventory in real time, accept Cash and Mobile Money in seconds, and monitor your shop from anywhere.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/register" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-orange-500 px-6 py-3.5 text-sm font-bold text-white shadow-[0_14px_30px_-14px_rgba(234,88,12,.8)] transition hover:-translate-y-0.5 hover:bg-orange-600">
-                Start your 14-day free trial <ArrowRight className="h-4 w-4" />
+                Start {plan.trialLengthDays ? `${plan.trialLengthDays}-day ` : ""}free trial <ArrowRight className="h-4 w-4" />
               </Link>
-              <a href="#demo" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white/80 px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-200 hover:bg-white">
-                Preview the dashboard <ArrowDownRight className="h-4 w-4" />
+              <a href="#features" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white/85 px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-200 hover:bg-white">
+                Explore features <ArrowDownRight className="h-4 w-4" />
               </a>
               <InstallAppButton
                 label="Install app"
-                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-orange-200 bg-white/80 px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-300 hover:bg-white disabled:cursor-default disabled:opacity-70"
+                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-orange-200 bg-white/85 px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-300 hover:bg-white disabled:cursor-default disabled:opacity-70"
               />
             </div>
             <p className="mt-4 text-xs font-medium text-slate-500">No card required <span className="mx-1.5 text-orange-400">•</span> Setup in 5 minutes <span className="mx-1.5 text-orange-400">•</span> Phone, tablet &amp; PC</p>
-          </div>
-
-          <div id="demo" data-scroll-reveal className="relative mx-auto w-full max-w-[610px] scroll-mt-24" style={{ transitionDelay: "120ms" }}>
-            <div className="absolute -inset-8 -z-10 rounded-[42%] bg-[radial-gradient(ellipse,rgba(251,146,60,.2),transparent_68%)] blur-2xl" />
-            <div className="rounded-[30px] border border-white bg-white/85 p-2.5 shadow-[0_35px_90px_-40px_rgba(74,54,34,.38)] backdrop-blur">
-              <div className="overflow-hidden rounded-[24px] border border-slate-100 bg-[#f7f8fa]">
-                <div className="flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
-                  <div className="flex items-center gap-2.5"><div className="grid h-8 w-8 place-items-center rounded-xl bg-orange-500 text-white"><Store className="h-4 w-4" /></div><div><p className="text-xs font-bold text-slate-900">Sample Retail Store</p><p className="mt-0.5 text-[10px] text-slate-500">Dashboard preview · Main branch</p></div></div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Live</span>
-                </div>
-                <div className="grid grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-5">
-                  <div className="rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Today&apos;s sales</p><p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">GHS 4,820</p><p className="mt-1 text-[10px] font-semibold text-emerald-700">↑ 12.8% from yesterday</p></div>
-                  <div className="rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4"><p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Transactions</p><p className="mt-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">86</p><p className="mt-1 text-[10px] text-slate-500">Across 2 cashiers</p></div>
-                  <div className="col-span-2 rounded-2xl border border-slate-100 bg-white p-3.5 sm:p-4">
-                    <div className="mb-3 flex items-center justify-between"><p className="text-xs font-bold text-slate-800">Sales activity</p><span className="text-[10px] text-slate-400">Last 7 days</span></div>
-                    <div className="flex h-[92px] items-end gap-2 sm:h-28 sm:gap-3">{[38, 58, 46, 74, 62, 88, 70].map((height, index) => <div key={index} className="flex flex-1 flex-col items-center gap-2"><div style={{ height: `${height}%` }} className={`w-full rounded-t-lg ${index === 5 ? "bg-orange-500" : "bg-orange-100"}`} /><span className="text-[9px] text-slate-400">{["M", "T", "W", "T", "F", "S", "S"][index]}</span></div>)}</div>
-                  </div>
-                  <div className="col-span-2 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl border border-amber-100 bg-amber-50/80 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold text-amber-800"><Package className="h-3.5 w-3.5" /> STOCK ALERT</p><p className="mt-2 text-xs font-semibold text-slate-800">Rice · 5kg</p><p className="mt-1 text-[10px] text-slate-500">Only 4 left at Main branch</p></div>
-                    <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-800"><Smartphone className="h-3.5 w-3.5" /> PAYMENT MIX</p><p className="mt-2 text-xs font-semibold text-slate-800">Cash · MoMo · Card</p><p className="mt-1 text-[10px] text-slate-500">Every cedi accounted for</p></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="absolute -left-4 top-[38%] hidden rounded-2xl border border-white bg-white/95 p-3 shadow-xl sm:block">
-              <div className="flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><Zap className="h-4 w-4" /></div><div><p className="text-[10px] font-bold text-slate-800">Sale completed</p><p className="mt-0.5 text-[10px] text-slate-500">Mobile Money · GHS 85.00</p></div></div>
-            </div>
           </div>
         </div>
         <svg className="absolute bottom-0 left-0 h-12 w-full translate-y-px sm:h-20" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffffff" d="M0,45 C180,100 330,8 520,48 C720,92 860,17 1040,48 C1220,80 1330,15 1440,38 L1440,100 L0,100 Z" /></svg>
@@ -394,10 +416,10 @@ export default function LandingPageRedesign() {
 
       <section id="pricing" className="scroll-mt-20 bg-[#fbfaf8] px-4 py-20 sm:px-7 sm:py-24">
         <div className="mx-auto max-w-6xl">
-          <div data-scroll-reveal className="mx-auto max-w-2xl text-center"><span className="text-xs font-bold uppercase tracking-[.18em] text-orange-600">Straightforward pricing</span><h2 className="mt-4 text-3xl font-extrabold tracking-[-.045em] text-slate-950 sm:text-4xl">Start free. Grow when you&apos;re ready.</h2><p className="mt-4 text-sm leading-6 text-slate-600">Try Pro for {plan.trialLengthDays} days. No payment card required to get started.</p>{pricingError && <p role="status" className="mt-2 text-xs text-amber-700">Live pricing is temporarily unavailable; these are the default plan details.</p>}</div>
+          <div data-scroll-reveal className="mx-auto max-w-2xl text-center"><span className="text-xs font-bold uppercase tracking-[.18em] text-orange-600">Straightforward pricing</span><h2 className="mt-4 text-3xl font-extrabold tracking-[-.045em] text-slate-950 sm:text-4xl">Start free. Grow when you&apos;re ready.</h2><p className="mt-4 text-sm leading-6 text-slate-600">{plan.trialLengthDays ? `Try Pro free for ${plan.trialLengthDays} days.` : "Explore Pro for free."} No payment card required to get started.</p>{pricingError && <p role="status" className="mt-2 text-xs text-amber-700">Live pricing is temporarily unavailable; these are the default plan details.</p>}</div>
           <div className="mt-10 grid gap-5 md:grid-cols-2">
             <article data-scroll-reveal className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_20px_50px_-42px_rgba(15,23,42,.4)] sm:p-8"><div className="flex items-start justify-between"><div><p className="text-sm font-bold text-slate-900">Free</p><p className="mt-1 text-sm text-slate-500">The essentials for your first shop.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">Always free</span></div><p className="mt-7 text-4xl font-extrabold tracking-tight text-slate-950">GHS 0<span className="ml-1 text-sm font-semibold text-slate-500">/ month</span></p><ul className="mt-7 space-y-3">{[`${plan.freeProductLimit} products`, `${plan.freeBranchLimit} branch`, `${plan.freeStaffLimit} user account`, "Core inventory tools"].map((item) => <li key={item} className="flex items-center gap-2.5 text-sm text-slate-600"><Check className="h-4 w-4 text-emerald-600" />{item}</li>)}</ul><Link href="/register" className="mt-8 flex h-12 items-center justify-center rounded-full border border-slate-200 text-sm font-bold text-slate-800 transition hover:border-orange-300 hover:bg-orange-50">Create your free store</Link></article>
-            <article data-scroll-reveal style={{ transitionDelay: "100ms" }} className="relative rounded-[28px] border border-orange-400 bg-white p-6 shadow-[0_28px_70px_-38px_rgba(234,88,12,.38)] ring-1 ring-orange-200 sm:p-8"><span className="absolute -top-3 right-6 rounded-full bg-orange-500 px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-[.12em] text-white shadow-md">Most popular</span><div className="flex items-start justify-between"><div><p className="text-sm font-bold text-slate-900">Pro</p><p className="mt-1 text-sm text-slate-500">More control as your business grows.</p></div><span className="grid h-10 w-10 place-items-center rounded-2xl bg-orange-100 text-orange-700"><Sparkles className="h-5 w-5" /></span></div><p className="mt-7 text-4xl font-extrabold tracking-tight text-slate-950">{formatGHS(plan.proMonthlyPrice)}<span className="ml-1 text-sm font-semibold text-slate-500">/ month</span></p><ul className="mt-7 grid gap-3 sm:grid-cols-2">{["Unlimited products", "Multiple branches", `Up to ${plan.proStaffLimit} staff`, "POS & payment tracking", "Credit sales ledger", "Advanced analytics", "Digital receipts"].map((item) => <li key={item} className="flex items-center gap-2.5 text-sm text-slate-600"><Check className="h-4 w-4 shrink-0 text-orange-600" />{item}</li>)}</ul><Link href="/register" className="mt-8 flex h-12 items-center justify-center gap-2 rounded-full bg-orange-500 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(234,88,12,.8)] transition hover:-translate-y-0.5 hover:bg-orange-600">Start {plan.trialLengthDays}-day free trial <ArrowRight className="h-4 w-4" /></Link><p className="mt-3 text-center text-[11px] text-slate-500">No card required · Cancel anytime</p></article>
+            <article data-scroll-reveal style={{ transitionDelay: "100ms" }} className="relative rounded-[28px] border border-orange-400 bg-white p-6 shadow-[0_28px_70px_-38px_rgba(234,88,12,.38)] ring-1 ring-orange-200 sm:p-8"><span className="absolute -top-3 right-6 rounded-full bg-orange-500 px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-[.12em] text-white shadow-md">Most popular</span><div className="flex items-start justify-between"><div><p className="text-sm font-bold text-slate-900">Pro</p><p className="mt-1 text-sm text-slate-500">More control as your business grows.</p></div><span className="grid h-10 w-10 place-items-center rounded-2xl bg-orange-100 text-orange-700"><Sparkles className="h-5 w-5" /></span></div><p className="mt-7 text-4xl font-extrabold tracking-tight text-slate-950">{formatGHS(plan.proMonthlyPrice)}<span className="ml-1 text-sm font-semibold text-slate-500">/ month</span></p><ul className="mt-7 grid gap-3 sm:grid-cols-2">{["Unlimited products", "Multiple branches", `Up to ${plan.proStaffLimit} staff`, "POS & payment tracking", "Credit sales ledger", "Advanced analytics", "Digital receipts"].map((item) => <li key={item} className="flex items-center gap-2.5 text-sm text-slate-600"><Check className="h-4 w-4 shrink-0 text-orange-600" />{item}</li>)}</ul><Link href="/register" className="mt-8 flex h-12 items-center justify-center gap-2 rounded-full bg-orange-500 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(234,88,12,.8)] transition hover:-translate-y-0.5 hover:bg-orange-600">Start {plan.trialLengthDays ? `${plan.trialLengthDays}-day ` : ""}free trial <ArrowRight className="h-4 w-4" /></Link><p className="mt-3 text-center text-[11px] text-slate-500">No card required · Cancel anytime</p></article>
           </div>
         </div>
       </section>
