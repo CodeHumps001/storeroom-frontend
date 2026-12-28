@@ -58,26 +58,20 @@ export default function Sidebar({ onClose }: SidebarProps) {
     <aside className="flex h-full flex-col border-r border-zinc-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       {/* Logo */}
       <div className="flex h-[76px] items-center justify-between border-b border-zinc-100 px-4 dark:border-zinc-800">
-        <div className="flex items-center justify-start ">
+        <div className="flex items-center gap-3">
           <div className="relative h-10 w-10 overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5">
             <Image
-              src={me?.organization?.logoUrl || "/logo.jpeg"}
-              alt={`${me?.organization?.organizationName || "Storeroom"} logo`}
+              src="/logo.jpeg"
+              alt="Storeroom logo"
               fill
               sizes="40px"
               className="object-cover"
             />
           </div>
-          {me?.organization?.logoUrl ? (
-            <span className="max-w-[155px] truncate text-base font-extrabold tracking-tight text-zinc-900 dark:text-white">
-              {me.organization.organizationName}
-            </span>
-          ) : (
-            <span className="text-[20px] font-extrabold tracking-[-0.06em]">
-              <span className="text-black dark:text-white">Store</span>
-              <span className="text-orange-500 dark:text-orange-400">room</span>
-            </span>
-          )}
+          <span className="text-[20px] font-extrabold tracking-[-0.06em]">
+            <span className="text-black dark:text-white">Store</span>
+            <span className="text-orange-500 dark:text-orange-400">room</span>
+          </span>
         </div>
         {onClose && (
           <button
