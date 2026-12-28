@@ -12,24 +12,32 @@ interface QRScannerProps {
 
 type CameraDevice = Awaited<ReturnType<typeof Html5Qrcode.getCameras>>[number];
 
-const cameraConstraints = (cameraId?: string): MediaTrackConstraints => ({
-  ...(cameraId
-    ? { deviceId: { exact: cameraId } }
-    : { facingMode: { ideal: "environment" } }),
-  width: { ideal: 1920 },
-  height: { ideal: 1080 },
-});
+const cameraSelection = (cameraId?: string): string | MediaTrackConstraints =>
+  cameraId || { facingMode: "environment" };
 
 const scanConfig = { fps: 10 };
 const rearCameraLabel = /\b(back|rear|environment|world)\b/i;
 
 function friendlyError(err: unknown) {
-  const msg = String(err);
-  if (/NotAllowed|Permission/i.test(msg))
+  const name =
+    typeof err === "object" && err !== null && "name" in err
+      ? String(err.name)
+      : "";
+  const message = err instanceof Error ? err.message : String(err);
+
+  if (name === "NotAllowedError" || /NotAllowed|Permission/i.test(message))
     return "Camera access is blocked. Allow camera permission for this site in your browser settings, then reopen the scanner.";
-  if (/NotFound|no camera|Requested device/i.test(msg))
+  if (
+    name === "NotFoundError" ||
+    name === "DevicesNotFoundError" ||
+    /NotFound|no camera|Requested device/i.test(message)
+  )
     return "No camera found on this device.";
-  return "Could not start the camera. Close other apps using it and try again.";
+  if (name === "OverconstrainedError")
+    return "The selected camera is unavailable. Choose Auto or select another camera.";
+  if (name === "NotReadableError" || name === "AbortError")
+    return "The browser could not open this camera. Try Auto or another camera, and check that your browser has camera access in the device's privacy settings.";
+  return `Camera setup failed${name ? ` (${name})` : ""}. Choose Auto or another camera, then try again.`;
 }
 
 export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps) {
@@ -104,7 +112,7 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
 
       try {
         startPromise = scanner.start(
-          cameraConstraints(initialCameraId || undefined),
+          cameraSelection(initialCameraId || undefined),
           scanConfig,
           handleDecoded,
           () => {},
@@ -143,7 +151,7 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
     try {
       if (scanner.isScanning) await scanner.stop();
       await scanner.start(
-        cameraConstraints(cameraId || undefined),
+        cameraSelection(cameraId || undefined),
         scanConfig,
         handleDecoded,
         () => {},
