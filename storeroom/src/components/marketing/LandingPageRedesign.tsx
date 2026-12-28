@@ -12,6 +12,7 @@ import MarketingFooter from "@/components/marketing/MarketingFooter";
 import MarketingHeader from "@/components/marketing/MarketingHeader";
 import type { MarketingPlanConfig } from "@/components/marketing/MarketingPlanConfig";
 import PricingSection from "@/components/marketing/PricingSection";
+import apiRequest from "@/lib/api";
 
 const defaultPlan: MarketingPlanConfig = {
   proMonthlyPrice: 149,
@@ -31,12 +32,7 @@ export default function LandingPageRedesign() {
 
     const loadPlans = async () => {
       try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/public/plans`,
-          { cache: "no-store" },
-        );
-        if (!response.ok) throw new Error(`Plan request failed: ${response.status}`);
-        const result = await response.json();
+        const result = await apiRequest("/public/plans", { cache: "no-store" });
         const configuredPlan = result?.data;
 
         if (active && configuredPlan) {
@@ -58,17 +54,19 @@ export default function LandingPageRedesign() {
   }, []);
 
   useEffect(() => {
+    const root = document.documentElement;
     const revealElements = document.querySelectorAll<HTMLElement>("[data-scroll-reveal]");
     if (!("IntersectionObserver" in window)) {
-      revealElements.forEach((element) => element.classList.add("is-visible"));
+      revealElements.forEach((element) => element.classList.add("scroll-revealed"));
       return;
     }
 
+    root.classList.add("scroll-reveals-ready");
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
+            entry.target.classList.add("scroll-revealed");
             observer.unobserve(entry.target);
           }
         });
@@ -77,7 +75,10 @@ export default function LandingPageRedesign() {
     );
 
     revealElements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      root.classList.remove("scroll-reveals-ready");
+    };
   }, []);
 
   return (
