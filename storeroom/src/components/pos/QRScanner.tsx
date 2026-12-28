@@ -15,8 +15,50 @@ type CameraDevice = Awaited<ReturnType<typeof Html5Qrcode.getCameras>>[number];
 const cameraSelection = (cameraId?: string): string | MediaTrackConstraints =>
   cameraId || { facingMode: "environment" };
 
-const scanConfig = { fps: 10 };
+const scanConfig = (cameraId?: string) => ({
+  fps: 10,
+  videoConstraints: {
+    ...(cameraId
+      ? { deviceId: { exact: cameraId } }
+      : { facingMode: { ideal: "environment" } }),
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
+  },
+});
+
 const rearCameraLabel = /\b(back|rear|environment|world)\b/i;
+const nativeFormats = [
+  "qr_code",
+  "ean_13",
+  "ean_8",
+  "upc_a",
+  "upc_e",
+  "code_128",
+  "code_39",
+  "code_93",
+  "itf",
+];
+
+interface NativeBarcodeDetector {
+  getSupportedFormats: () => Promise<string[]>;
+}
+
+function isNativeBarcodeDetector(value: unknown): value is NativeBarcodeDetector {
+  if (typeof value !== "function" || !("getSupportedFormats" in value)) return false;
+  return typeof value.getSupportedFormats === "function";
+}
+
+async function supportsNativeFormats() {
+  const detector: unknown = Reflect.get(window, "BarcodeDetector");
+  if (!isNativeBarcodeDetector(detector)) return false;
+
+  try {
+    const supportedFormats = await detector.getSupportedFormats();
+    return nativeFormats.every((format) => supportedFormats.includes(format));
+  } catch {
+    return false;
+  }
+}
 
 function friendlyError(err: unknown) {
   const name =
@@ -79,9 +121,12 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
         return;
       }
 
+      const useNativeDecoder = await supportsNativeFormats();
+      if (cancelled) return;
+
       scanner = new Html5Qrcode(regionId, {
         verbose: false,
-        useBarCodeDetectorIfSupported: false,
+        useBarCodeDetectorIfSupported: useNativeDecoder,
         formatsToSupport: [
           Html5QrcodeSupportedFormats.QR_CODE,
           Html5QrcodeSupportedFormats.EAN_13,
@@ -113,7 +158,7 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
       try {
         startPromise = scanner.start(
           cameraSelection(initialCameraId || undefined),
-          scanConfig,
+          scanConfig(initialCameraId || undefined),
           handleDecoded,
           () => {},
         );
@@ -152,7 +197,7 @@ export default function QRScanner({ onScan, cooldownMs = 2000 }: QRScannerProps)
       if (scanner.isScanning) await scanner.stop();
       await scanner.start(
         cameraSelection(cameraId || undefined),
-        scanConfig,
+        scanConfig(cameraId || undefined),
         handleDecoded,
         () => {},
       );
