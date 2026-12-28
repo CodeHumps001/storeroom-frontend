@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -18,16 +19,19 @@ import {
   Plus,
   CheckCircle2,
   XCircle,
+  Camera,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import InviteStaffForm from "@/components/forms/InviteStaffForm";
 import apiRequest from "@/lib/api";
-import { getToken } from "@/lib/auth";
+import { useMe } from "@/hooks/Useme";
 
 interface StaffMember {
   id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
   role: string;
   createdAt: string;
 }
@@ -35,11 +39,13 @@ interface StaffMember {
 type Toast = { type: "success" | "error"; message: string } | null;
 
 export default function StaffPage() {
+  const { me } = useMe();
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [uploadingAvatarId, setUploadingAvatarId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<StaffMember | null>(null);
   const [toast, setToast] = useState<Toast>(null);
 
@@ -60,6 +66,35 @@ export default function StaffPage() {
       setError(err.message || "Failed to load staff");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAvatarUpload = async (userId: string, file?: File) => {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("avatar", file);
+    setUploadingAvatarId(userId);
+    try {
+      const response = await apiRequest(`/staff/${userId}/avatar`, {
+        method: "PUT",
+        body: formData,
+      });
+      setStaff((current) =>
+        current.map((member) =>
+          member.id === userId
+            ? { ...member, avatarUrl: response.data.avatarUrl }
+            : member,
+        ),
+      );
+      window.dispatchEvent(new CustomEvent("storeroom:profile-updated"));
+      showToast("success", "Profile image updated.");
+    } catch (err) {
+      showToast(
+        "error",
+        err instanceof Error ? err.message : "Could not upload profile image.",
+      );
+    } finally {
+      setUploadingAvatarId(null);
     }
   };
 
@@ -102,6 +137,15 @@ export default function StaffPage() {
         return "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
     }
   };
+
+  const getInitials = (name: string) =>
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
 
   if (loading) {
     return (
@@ -328,8 +372,53 @@ export default function StaffPage() {
                       key={member.id}
                       className="border-b border-zinc-100 transition-colors last:border-0 hover:bg-zinc-50/70 dark:border-zinc-800 dark:hover:bg-zinc-900/40"
                     >
-                      <TableCell className="py-4 pl-6 font-medium text-zinc-900 dark:text-zinc-100">
-                        {member.name}
+                      <TableCell className="py-3 pl-6 font-medium text-zinc-900 dark:text-zinc-100">
+                        <div className="flex items-center gap-3">
+                          <label
+                            title={member.avatarUrl ? "Change profile image" : "Add profile image"}
+                            className={`group relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-gradient-to-br from-orange-100 to-amber-200 ring-2 ring-white transition focus-within:ring-orange-500 dark:from-orange-950 dark:to-zinc-800 dark:ring-zinc-900 ${
+                              me?.role === "OWNER" ? "cursor-pointer hover:ring-orange-300" : "cursor-default"
+                            }`}
+                          >
+                            {member.avatarUrl ? (
+                              <Image
+                                src={member.avatarUrl}
+                                alt={`${member.name} profile`}
+                                fill
+                                sizes="44px"
+                                unoptimized
+                                className="object-cover"
+                              />
+                            ) : (
+                              <span className="grid h-full w-full place-items-center text-xs font-extrabold tracking-wide text-orange-800 dark:text-orange-200">
+                                {getInitials(member.name)}
+                              </span>
+                            )}
+                            {me?.role === "OWNER" && (
+                              <>
+                                <span className="absolute inset-0 grid place-items-center bg-zinc-950/45 text-white opacity-0 transition group-hover:opacity-100">
+                                  {uploadingAvatarId === member.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Camera className="h-4 w-4" />
+                                  )}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp"
+                                  aria-label={`Upload profile image for ${member.name}`}
+                                  className="sr-only"
+                                  disabled={uploadingAvatarId === member.id}
+                                  onChange={(event) => {
+                                    void handleAvatarUpload(member.id, event.target.files?.[0]);
+                                    event.currentTarget.value = "";
+                                  }}
+                                />
+                              </>
+                            )}
+                          </label>
+                          <span>{member.name}</span>
+                        </div>
                       </TableCell>
                       <TableCell className="text-sm text-zinc-600 dark:text-zinc-400">
                         {member.email}

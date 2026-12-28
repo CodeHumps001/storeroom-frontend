@@ -7,6 +7,7 @@ export interface Me {
   id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
   role: string;
   branchId?: string | null;
   allBranchesAccess?: boolean;

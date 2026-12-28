@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Receipt,
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   Crown,
   Zap,
@@ -308,6 +309,8 @@ export default function DashboardPage() {
           {
             label: "Total Revenue",
             value: formatGHS(data.totalRevenue),
+            href: "/reports",
+            action: "View revenue report",
             icon: TrendingUp,
             bg: "bg-emerald-50 dark:bg-emerald-950/20",
             color: "text-emerald-600 dark:text-emerald-400",
@@ -316,6 +319,8 @@ export default function DashboardPage() {
           {
             label: "Total Sales",
             value: data.totalSales,
+            href: "/sales",
+            action: "Review transactions",
             icon: ShoppingCart,
             bg: "bg-blue-50 dark:bg-blue-950/20",
             color: "text-blue-600 dark:text-blue-400",
@@ -324,6 +329,8 @@ export default function DashboardPage() {
           {
             label: "Total Products",
             value: data.totalProducts,
+            href: "/products",
+            action: "Browse inventory",
             icon: Package,
             bg: "bg-orange-50 dark:bg-orange-950/20",
             color: "text-orange-500",
@@ -332,6 +339,8 @@ export default function DashboardPage() {
           {
             label: "Low Stock",
             value: lowStockCount,
+            href: "/products",
+            action: "Review stock",
             icon: AlertCircle,
             bg:
               lowStockCount > 0
@@ -343,24 +352,35 @@ export default function DashboardPage() {
                 ? "text-red-600 dark:text-red-400"
                 : "text-zinc-900 dark:text-zinc-100",
           },
-        ].map(({ label, value, icon: Icon, bg, color, valueColor }) => (
-          <Card key={label} className="rounded-3xl border-zinc-200/80 bg-white shadow-[0_14px_38px_-32px_rgba(15,23,42,.35)] dark:border-zinc-800 dark:bg-zinc-950">
-            <CardContent className="flex items-center justify-between p-5 sm:p-6">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                  {label}
+        ].map(({ label, value, href, action, icon: Icon, bg, color, valueColor }) => (
+          <Link
+            key={label}
+            href={href}
+            aria-label={`${label}: ${value}. ${action}`}
+            className="group block rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+          >
+            <Card className="h-full rounded-3xl border-zinc-200/80 bg-white shadow-[0_14px_38px_-32px_rgba(15,23,42,.35)] transition duration-200 group-hover:-translate-y-1 group-hover:border-orange-200 group-hover:shadow-lg group-active:scale-[.99] dark:border-zinc-800 dark:bg-zinc-950">
+              <CardContent className="p-5 sm:p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                      {label}
+                    </p>
+                    <p className={`mt-2 text-2xl font-bold tracking-tight ${valueColor}`}>
+                      {value}
+                    </p>
+                  </div>
+                  <div className={`rounded-2xl p-3 transition-transform duration-200 group-hover:scale-110 ${bg}`}>
+                    <Icon className={`h-5 w-5 ${color}`} />
+                  </div>
+                </div>
+                <p className="mt-4 flex items-center justify-between text-[11px] font-semibold text-zinc-500 transition-colors group-hover:text-orange-600 dark:text-zinc-400 dark:group-hover:text-orange-400">
+                  {action}
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </p>
-                <p
-                  className={`mt-2 text-2xl font-bold tracking-tight ${valueColor}`}
-                >
-                  {value}
-                </p>
-              </div>
-              <div className={`rounded-2xl p-3 ${bg}`}>
-                <Icon className={`h-5 w-5 ${color}`} />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
       </div>
 

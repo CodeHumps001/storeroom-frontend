@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { Activity, Building2, Crown, Search, Store, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ interface StoreRow {
   name: string;
   location: string;
   contact: string;
-  owner: { name: string; email: string } | null;
+  owner: { name: string; email: string; avatarUrl: string | null } | null;
   plan: string;
   subscriptionStatus: string;
   trialEnd: string | null;
@@ -48,6 +49,15 @@ interface Config {
 
 const formatGHS = (amount: number) =>
   new Intl.NumberFormat("en-GH", { style: "currency", currency: "GHS" }).format(amount);
+
+const getInitials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
 export default function SuperAdminPage() {
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
@@ -124,10 +134,10 @@ export default function SuperAdminPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {statCards.map(({ title, value, icon: Icon }) => (
-          <Card key={title} className="rounded-3xl border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+          <Card key={title} className="group rounded-3xl border-zinc-200/80 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
             <CardContent className="flex items-center justify-between p-5">
               <div><p className="text-xs uppercase tracking-wide text-zinc-500">{title}</p><p className="mt-1 text-xl font-semibold">{value}</p></div>
-              <Icon className="h-5 w-5 text-orange-500" />
+              <Icon className="h-5 w-5 text-orange-500 transition-transform duration-200 group-hover:scale-110" />
             </CardContent>
           </Card>
         ))}
@@ -161,7 +171,34 @@ export default function SuperAdminPage() {
               <tbody>
                 {stores.map((store) => (
                   <tr key={store.id} className="border-b border-zinc-100 align-top transition-colors hover:bg-orange-50/30 dark:border-zinc-800 dark:hover:bg-zinc-900/60">
-                    <td className="px-3 py-3"><p className="font-semibold">{store.name}</p><p className="text-zinc-500">{store.owner?.email || store.contact}</p></td>
+                    <td className="px-3 py-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-orange-100 to-amber-200 text-xs font-extrabold text-orange-800 ring-2 ring-white dark:from-orange-950 dark:to-zinc-800 dark:text-orange-200 dark:ring-zinc-950">
+                          {store.owner?.avatarUrl ? (
+                            <Image
+                              src={store.owner.avatarUrl}
+                              alt={`${store.owner.name} profile`}
+                              fill
+                              sizes="40px"
+                              unoptimized
+                              className="object-cover"
+                            />
+                          ) : store.owner ? (
+                            getInitials(store.owner.name)
+                          ) : (
+                            <Store className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{store.name}</p>
+                          <p className="truncate text-zinc-500">
+                            {store.owner?.name
+                              ? `${store.owner.name} · ${store.owner.email}`
+                              : store.contact}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
                     <td className="px-3 py-3">{store.location}</td>
                     <td className="px-3 py-3">{store.plan} · {store.subscriptionStatus}{store.isSuspended ? " · Suspended" : ""}<p className="text-zinc-500">{store.trialEnd ? `Trial to ${new Date(store.trialEnd).toLocaleDateString()}` : ""}</p></td>
                     <td className="px-3 py-3">{store.branchCount}<button onClick={() => setExpandedStore(expandedStore === store.id ? null : store.id)} className="ml-2 text-orange-600">Inspect</button></td>

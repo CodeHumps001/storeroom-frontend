@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Menu, Building2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import Image from "next/image";
 
 import Sidebar from "@/components/shared/sidebar";
 import { useMe } from "@/hooks/Useme";
@@ -52,11 +53,16 @@ export default function DashboardLayout({
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { me } = useMe();
+  const { me, refetch } = useMe();
 
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    window.addEventListener("storeroom:profile-updated", refetch);
+    return () => window.removeEventListener("storeroom:profile-updated", refetch);
+  }, [refetch]);
 
   useEffect(() => {
     document.body.style.overflow = sidebarOpen ? "hidden" : "";
@@ -119,11 +125,34 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             <NotificationBell />
             {me && (
               <>
-                <div className="hidden items-center gap-1.5 sm:flex">
-                  <Building2 className="h-3.5 w-3.5 text-zinc-400" />
-                  <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    {me.organization.organizationName}
-                  </span>
+                <div
+                  aria-label={`Workspace: ${me.organization.organizationName}`}
+                  className="hidden max-w-[220px] items-center gap-2 rounded-2xl border border-orange-100 bg-gradient-to-br from-white to-orange-50/70 p-1.5 shadow-sm lg:flex dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-800"
+                >
+                  <div className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl border border-white bg-orange-100 text-orange-700 dark:border-zinc-700 dark:bg-orange-950/40 dark:text-orange-300">
+                    {me.organization.logoUrl ? (
+                      <Image
+                        src={me.organization.logoUrl}
+                        alt=""
+                        fill
+                        sizes="36px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <Building2 className="h-4 w-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0 pr-2">
+                    <span className="block text-[9px] font-bold uppercase tracking-[.15em] text-orange-600 dark:text-orange-400">
+                      Workspace
+                    </span>
+                    <span
+                      title={me.organization.organizationName}
+                      className="block max-w-[150px] truncate text-xs font-bold tracking-tight text-zinc-800 dark:text-zinc-100"
+                    >
+                      {me.organization.organizationName}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="hidden h-4 w-px bg-zinc-200 dark:bg-zinc-700 sm:block" />
@@ -137,8 +166,19 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                       {me.role}
                     </p>
                   </div>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">
-                    {getInitials(me.name)}
+                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-orange-500 text-xs font-bold text-white">
+                    {me.avatarUrl ? (
+                      <Image
+                        src={me.avatarUrl}
+                        alt={`${me.name} profile`}
+                        fill
+                        sizes="32px"
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      getInitials(me.name)
+                    )}
                   </div>
                 </div>
               </>

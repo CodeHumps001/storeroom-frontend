@@ -48,42 +48,16 @@ export default function PosHeader({
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 bg-white/95 px-3 shadow-[0_8px_24px_-22px_rgba(15,23,42,.35)] backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/95 sm:px-5">
-      {/* Left: brand + shop name (min-w-0 lets it shrink instead of pushing buttons off-screen) */}
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="relative h-8 w-8 overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5">
-            <Image
-              src={me?.organization?.logoUrl || "/logo.jpeg"}
-              alt={`${me?.organization?.organizationName || "Storeroom"} logo`}
-              fill
-              sizes="32px"
-              className="object-cover"
-            />
-          </div>
-          <span className="max-w-[150px] truncate text-sm font-extrabold tracking-tight">
-            {me?.organization?.logoUrl ? (
-              <>
-                <span className="text-zinc-900 dark:text-white">{me.organization.organizationName}</span>
-                <span className="ml-1 text-xs font-normal text-zinc-500">POS</span>
-              </>
-            ) : (
-              <>
-                <span className="text-black dark:text-white">Store</span>
-                <span className="text-orange-500">room</span>
-                <span className="ml-1 text-xs font-normal text-zinc-500">POS</span>
-              </>
-            )}
-          </span>
+        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5">
+          <Image
+            src={me?.organization?.logoUrl || "/logo.jpeg"}
+            alt={`${me?.organization?.organizationName || "Storeroom"} logo`}
+            fill
+            sizes="36px"
+            className="object-cover"
+          />
         </div>
-
-        {me?.organization?.organizationName && !me.organization.logoUrl && (
-          <>
-            <div className="hidden h-5 w-px bg-zinc-200 dark:bg-zinc-800 md:block" />
-            <span className="hidden truncate text-xs font-medium text-zinc-600 dark:text-zinc-300 md:block md:max-w-[140px] xl:max-w-none">
-              {me.organization.organizationName}
-            </span>
-          </>
-        )}
       </div>
 
       {/* Right: actions */}
