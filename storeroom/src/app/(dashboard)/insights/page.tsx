@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Bot,
   LoaderCircle,
   Package,
@@ -10,6 +11,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
 import apiRequest from "@/lib/api";
 
 interface BusinessContext {
@@ -165,51 +167,47 @@ export default function InsightsPage() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-7rem)] max-w-5xl flex-col gap-5">
-      <section className="rounded-3xl bg-gradient-to-br from-orange-500 via-orange-600 to-amber-700 p-6 text-white shadow-lg shadow-orange-900/10 md:p-8">
-        <div className="flex items-start gap-4">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
-            <Sparkles className="h-6 w-6" />
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[.18em] text-orange-100">
-              Storeroom AI
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">
-              Your business, in plain language.
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-orange-50">
-              Ask about sales, products, stock, and credit. Answers use a
-              verified snapshot for the branch selected above and the latest
-              30-day period.
-            </p>
-          </div>
+    <div className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-white pt-[env(safe-area-inset-top)] text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-zinc-200 px-3 dark:border-zinc-800 sm:px-5">
+        <Link
+          href="/dashboard"
+          aria-label="Back to dashboard"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
+          <Sparkles className="h-5 w-5" />
         </div>
-      </section>
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-bold">Storeroom AI</h1>
+          <p className="text-xs text-zinc-500">Business insights</p>
+        </div>
+      </header>
 
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div
           ref={scrollContainer}
-          className="flex-1 space-y-5 overflow-y-auto p-4 md:p-6"
+          className="flex-1 space-y-5 overflow-y-auto px-3 py-5 sm:px-5 md:px-8"
           aria-live="polite"
         >
           {messages.length === 0 && (
-            <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center">
-              <div className="mb-5 flex items-center gap-3">
+            <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center py-6">
+              <div className="mb-5 flex items-start gap-3">
                 <div className="grid h-10 w-10 place-items-center rounded-2xl bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300">
                   <Bot className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="font-bold text-zinc-900 dark:text-zinc-100">
-                    Ask your first question
+                    Hi! What would you like to know?
                   </p>
-                  <p className="text-xs text-zinc-500">
-                    Sales and inventory numbers come from Storeroom, not model
-                    guesses.
+                  <p className="mt-1 text-sm leading-5 text-zinc-500">
+                    I can help with sales, stock, products, and outstanding
+                    credit using your Storeroom data.
                   </p>
                 </div>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-2 sm:pl-[52px]">
                 {suggestedQuestions.map((suggestion) => (
                   <button
                     key={suggestion}
@@ -227,7 +225,7 @@ export default function InsightsPage() {
           {messages.map((message) => (
             <article
               key={message.id}
-              className={`flex gap-3 ${
+              className={`mx-auto flex w-full max-w-3xl gap-2.5 sm:gap-3 ${
                 message.role === "user" ? "justify-end" : "justify-start"
               }`}
             >
@@ -237,10 +235,10 @@ export default function InsightsPage() {
                 </div>
               )}
               <div
-                className={`max-w-[90%] rounded-2xl px-4 py-3 md:max-w-[82%] ${
+                className={`max-w-[88%] rounded-2xl px-3.5 py-3 sm:max-w-[82%] sm:px-4 ${
                   message.role === "user"
-                    ? "bg-orange-500 text-white"
-                    : "border border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                    ? "rounded-br-md bg-orange-500 text-white"
+                    : "rounded-bl-md border border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
                 }`}
               >
                 <p className="whitespace-pre-wrap text-sm leading-6">
@@ -294,55 +292,57 @@ export default function InsightsPage() {
             </article>
           ))}
           {sending && (
-            <div className="flex items-center gap-3 text-sm text-zinc-500">
+            <div className="mx-auto flex w-full max-w-3xl items-center gap-3 text-sm text-zinc-500">
               <LoaderCircle className="h-4 w-4 animate-spin text-orange-500" />
-              Checking your business data and preparing an answer…
+              Looking through your business data…
             </div>
           )}
         </div>
 
-        <div className="border-t border-zinc-200 p-3 md:p-4 dark:border-zinc-800">
-          {error && (
-            <p className="mb-2 px-2 text-sm text-red-600" role="alert">
-              {error}
+        <div className="shrink-0 border-t border-zinc-200 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 dark:border-zinc-800">
+          <div className="mx-auto max-w-3xl">
+            {error && (
+              <p className="mb-2 px-2 text-sm text-red-600" role="alert">
+                {error}
+              </p>
+            )}
+            <form onSubmit={askQuestion} className="flex items-end gap-2">
+              <label className="sr-only" htmlFor="business-question">
+                Ask about your business
+              </label>
+              <textarea
+                id="business-question"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                maxLength={2000}
+                rows={2}
+                placeholder="Ask a question about your business…"
+                className="min-h-12 flex-1 resize-none rounded-3xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:border-zinc-800 dark:bg-zinc-900 dark:focus:ring-orange-950"
+              />
+              <button
+                type="submit"
+                disabled={sending || !question.trim()}
+                aria-label="Send question"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {sending ? (
+                  <LoaderCircle className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Send className="h-5 w-5" />
+                )}
+              </button>
+            </form>
+            <p className="mt-2 px-2 text-[10px] text-zinc-400">
+              AI can summarize the available data; verify important business
+              decisions against your reports.
             </p>
-          )}
-          <form onSubmit={askQuestion} className="flex items-end gap-2">
-            <label className="sr-only" htmlFor="business-question">
-              Ask about your business
-            </label>
-            <textarea
-              id="business-question"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-              maxLength={2000}
-              rows={2}
-              placeholder="Ask a question about your business…"
-              className="min-h-12 flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:border-zinc-800 dark:bg-zinc-900 dark:focus:ring-orange-950"
-            />
-            <button
-              type="submit"
-              disabled={sending || !question.trim()}
-              aria-label="Send question"
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-500 text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {sending ? (
-                <LoaderCircle className="h-5 w-5 animate-spin" />
-              ) : (
-                <Send className="h-5 w-5" />
-              )}
-            </button>
-          </form>
-          <p className="mt-2 px-2 text-[10px] text-zinc-400">
-            AI can summarize the available data; verify important business
-            decisions against your reports.
-          </p>
+          </div>
         </div>
       </section>
     </div>

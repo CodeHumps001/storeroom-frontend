@@ -10,6 +10,7 @@ import Image from "next/image";
 import Sidebar from "@/components/shared/sidebar";
 import { useMe } from "@/hooks/Useme";
 import WhatsAppSupport from "@/components/shared/WhatsAppSupport";
+import AiInsightShortcut from "@/components/shared/AiInsightShortcut";
 import AuthGuard from "@/components/auth/AuthGuard";
 import BranchSwitcher from "@/components/shared/BranchSwitcher";
 import NotificationBell from "@/components/shared/NotificationBell";
@@ -53,6 +54,7 @@ export default function DashboardLayout({
 // so the old "mounted" / token checks are no longer needed here.
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const isInsights = pathname === "/insights";
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { me, refetch } = useMe();
 
@@ -78,7 +80,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen overflow-hidden bg-[#f7f6f3] dark:bg-zinc-900">
       <RealtimeSync />
       {/* Mobile overlay */}
-      {sidebarOpen && (
+      {!isInsights && sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
           onClick={() => setSidebarOpen(false)}
@@ -86,17 +88,20 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Sidebar */}
-      <div
-        className={`fixed inset-y-0 left-0 z-50 w-64 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <Sidebar onClose={() => setSidebarOpen(false)} />
-      </div>
+      {!isInsights && (
+        <div
+          className={`fixed inset-y-0 left-0 z-50 w-64 transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${
+            sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <Sidebar onClose={() => setSidebarOpen(false)} />
+        </div>
+      )}
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
+        {!isInsights && (
         <header className="sticky top-0 z-30 flex h-[68px] shrink-0 items-center gap-3 border-b border-zinc-200/80 bg-white/90 px-3 backdrop-blur-xl md:gap-4 md:px-6 dark:border-zinc-800 dark:bg-zinc-950/90">
           <Button
             variant="ghost"
@@ -186,13 +191,26 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
+        )}
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-7">{children}</main>
+        <main
+          className={
+            isInsights
+              ? "flex-1 overflow-hidden p-0"
+              : "flex-1 overflow-y-auto p-4 md:p-6 lg:p-7"
+          }
+        >
+          {children}
+        </main>
       </div>
 
-      {/* WhatsApp Support Button */}
-      <WhatsAppSupport />
+      {!isInsights && (
+        <>
+          <WhatsAppSupport />
+          <AiInsightShortcut />
+        </>
+      )}
     </div>
   );
 }
