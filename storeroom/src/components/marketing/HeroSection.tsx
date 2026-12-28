@@ -20,7 +20,11 @@ const aiQuestionSuggestions = [
 
 function HeroDashboardPreview() {
   return (
-    <div id="demo" data-scroll-reveal className="relative mx-auto max-w-[1180px] scroll-mt-24">
+    <div
+      id="demo"
+      data-scroll-reveal
+      className="relative mx-auto max-w-[1180px] scroll-mt-24"
+    >
       <div className="hero-dashboard-glow pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10 rounded-[35%] bg-[radial-gradient(ellipse,rgba(251,146,60,.2),rgba(16,185,129,.08)_42%,transparent_72%)] blur-3xl" />
       <div className="hero-dashboard-float overflow-hidden rounded-[26px] border border-white bg-white p-2 shadow-[0_40px_100px_-44px_rgba(15,23,42,.4)] ring-1 ring-slate-200/80 sm:rounded-[32px] sm:p-3">
         <div className="flex h-10 items-center justify-between rounded-t-[18px] border-b border-slate-100 bg-white px-3 sm:h-12 sm:px-5">
@@ -52,8 +56,12 @@ function HeroDashboardPreview() {
           <Zap className="h-4 w-4" />
         </span>
         <span>
-          <span className="block text-[10px] font-bold text-slate-800">Ask Storeroom AI</span>
-          <span className="mt-0.5 block text-[10px] text-slate-500">Sales, stock &amp; credit answers</span>
+          <span className="block text-[10px] font-bold text-slate-800">
+            Ask Storeroom AI
+          </span>
+          <span className="mt-0.5 block text-[10px] text-slate-500">
+            Sales, stock &amp; credit answers
+          </span>
         </span>
       </div>
       <div className="hero-dashboard-chip-reverse absolute right-0 bottom-[16%] z-10 hidden items-center gap-2 rounded-2xl border border-white bg-white/95 p-3 shadow-xl 2xl:-right-44 2xl:flex">
@@ -61,8 +69,12 @@ function HeroDashboardPreview() {
           <Boxes className="h-4 w-4" />
         </span>
         <span>
-          <span className="block text-[10px] font-bold text-slate-800">Built for busy shops</span>
-          <span className="mt-0.5 block text-[10px] text-slate-500">Ready at every counter</span>
+          <span className="block text-[10px] font-bold text-slate-800">
+            Built for busy shops
+          </span>
+          <span className="mt-0.5 block text-[10px] text-slate-500">
+            Ready at every counter
+          </span>
         </span>
       </div>
     </div>
@@ -94,13 +106,17 @@ export default function HeroSection({ trialLengthDays }: HeroSectionProps) {
     <section className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_50%_8%,rgba(251,146,60,.2),transparent_42%),linear-gradient(180deg,#fffaf4_0%,#fbfaf8_86%)] pt-24 sm:pt-28">
       <div className="pointer-events-none absolute -right-36 top-32 -z-10 h-[520px] w-[520px] rounded-full border-[80px] border-orange-100/60" />
       <div className="pointer-events-none absolute -left-20 top-72 -z-10 h-64 w-64 rounded-full bg-amber-100/50 blur-3xl" />
-      <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-7 sm:pb-32">
-        <div data-scroll-reveal style={{ transitionDelay: "120ms" }} className="mx-auto max-w-4xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/85 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-orange-800 shadow-sm sm:text-[11px]">
+      <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-7 sm:pb-32 mb-4">
+        <div
+          data-scroll-reveal
+          style={{ transitionDelay: "120ms" }}
+          className="mx-auto max-w-4xl text-center"
+        >
+          {/* <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/85 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-orange-800 shadow-sm sm:text-[11px]">
             <span className="h-2 w-2 rounded-full bg-orange-500" />
             Built for modern retail &amp; wholesale in Ghana
             <span aria-hidden="true">🇬🇭</span>
-          </div>
+          </div> */}
           <h1 className="mx-auto mt-6 max-w-4xl text-[clamp(2.6rem,6vw,5.1rem)] font-extrabold leading-[1.03] tracking-[-.065em] text-slate-950">
             Run every counter, shelf, and branch from{" "}
             <span className="text-orange-600">one smart POS.</span>
@@ -150,7 +166,6 @@ export default function HeroSection({ trialLengthDays }: HeroSectionProps) {
             </form>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500">
-                <Sparkles className="h-3.5 w-3.5 text-orange-500" />
                 Try asking
               </span>
               {aiQuestionSuggestions.map((suggestion) => (
