@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import apiRequest from "@/lib/api";
+import { InstallAppButton } from "@/components/shared/InstallPrompt";
 
 type PlanConfig = {
   proMonthlyPrice: number;
@@ -286,6 +287,10 @@ export default function LandingPageRedesign() {
               <a href="#demo" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white/80 px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-200 hover:bg-white">
                 Preview the dashboard <ArrowDownRight className="h-4 w-4" />
               </a>
+              <InstallAppButton
+                label="Install app"
+                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-orange-200 bg-white/80 px-6 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-orange-300 hover:bg-white disabled:cursor-default disabled:opacity-70"
+              />
             </div>
             <p className="mt-4 text-xs font-medium text-slate-500">No card required <span className="mx-1.5 text-orange-400">•</span> Setup in 5 minutes <span className="mx-1.5 text-orange-400">•</span> Phone, tablet &amp; PC</p>
           </div>
@@ -377,7 +382,7 @@ export default function LandingPageRedesign() {
       <section className="relative isolate overflow-hidden bg-orange-500 px-4 py-20 text-white sm:px-7 sm:py-24">
         <div className="absolute -right-16 top-0 -z-10 h-72 w-72 rounded-full border-[44px] border-white/10" /><div className="absolute -left-20 bottom-0 -z-10 h-64 w-64 rounded-full bg-orange-400 blur-3xl" />
         <svg className="absolute left-0 top-0 h-12 w-full -translate-y-px rotate-180 sm:h-20" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffffff" d="M0,45 C180,100 330,8 520,48 C720,92 860,17 1040,48 C1220,80 1330,15 1440,38 L1440,100 L0,100 Z" /></svg>
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-7 pt-6 sm:flex-row sm:items-center"><div><p className="text-xs font-bold uppercase tracking-[.17em] text-orange-100">Your next business chapter</p><h2 className="mt-3 max-w-2xl text-3xl font-extrabold tracking-[-.04em] sm:text-4xl">Take full control of your shop today.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-orange-50">Make every sale count. Keep every branch in sync. Start with Storeroom today.</p></div><Link href="/register" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-orange-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-orange-50">Start your free trial <ArrowRight className="h-4 w-4" /></Link></div>
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-7 pt-6 sm:flex-row sm:items-center"><div><p className="text-xs font-bold uppercase tracking-[.17em] text-orange-100">Your next business chapter</p><h2 className="mt-3 max-w-2xl text-3xl font-extrabold tracking-[-.04em] sm:text-4xl">Take full control of your shop today.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-orange-50">Make every sale count. Keep every branch in sync. Start with Storeroom today.</p></div><div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row"><Link href="/register" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-extrabold text-orange-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-orange-50">Start your free trial <ArrowRight className="h-4 w-4" /></Link><InstallAppButton label="Install app" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-white/60 bg-orange-600/25 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-orange-600/50 disabled:cursor-default disabled:opacity-70" /></div></div>
       </section>
 
       <footer className="bg-[#1e1b18] px-4 py-12 text-white sm:px-7">
@@ -385,7 +390,7 @@ export default function LandingPageRedesign() {
           <div><Link href="/" className="inline-flex items-center gap-2.5"><span className="relative h-9 w-9 overflow-hidden rounded-xl"><Image src="/logo.jpeg" alt="" fill sizes="36px" className="object-cover" /></span><span className="text-lg font-extrabold tracking-tight">Store<span className="text-orange-400">room</span></span></Link><p className="mt-4 max-w-xs text-sm leading-6 text-white/60">Inventory and POS built for the people behind Ghana&apos;s counters.</p></div>
           <div><p className="text-xs font-bold uppercase tracking-[.15em] text-white/45">Platform</p><div className="mt-4 grid gap-3 text-sm text-white/75"><a href="#features" className="hover:text-white">Features</a><a href="#how-it-works" className="hover:text-white">How it works</a><a href="#pricing" className="hover:text-white">Pricing</a></div></div>
           <div><p className="text-xs font-bold uppercase tracking-[.15em] text-white/45">Industries</p><div className="mt-4 grid gap-3 text-sm text-white/75"><a href="#industries" className="hover:text-white">Retail &amp; supermarkets</a><a href="#industries" className="hover:text-white">Pharmacies</a><a href="#industries" className="hover:text-white">Wholesale &amp; hardware</a></div></div>
-          <div><p className="text-xs font-bold uppercase tracking-[.15em] text-white/45">Get started</p><div className="mt-4 grid gap-3 text-sm text-white/75"><Link href="/register" className="hover:text-white">Start a free trial</Link><Link href="/login" className="hover:text-white">Sign in</Link><a href="#faq" className="hover:text-white">Frequently asked questions</a></div></div>
+          <div><p className="text-xs font-bold uppercase tracking-[.15em] text-white/45">Get started</p><div className="mt-4 grid gap-3 text-sm text-white/75"><Link href="/register" className="hover:text-white">Start a free trial</Link><Link href="/login" className="hover:text-white">Sign in</Link><a href="#faq" className="hover:text-white">Frequently asked questions</a></div><InstallAppButton label="Install Storeroom" className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-bold text-white transition hover:bg-white/15 disabled:cursor-default disabled:opacity-70" /></div>
         </div>
         <div className="mx-auto mt-10 flex max-w-7xl flex-col justify-between gap-3 border-t border-white/10 pt-5 text-xs text-white/40 sm:flex-row"><span>© {new Date().getFullYear()} Storeroom. Built for Ghanaian retail.</span><span>Secure cloud access · GHS pricing</span></div>
       </footer>

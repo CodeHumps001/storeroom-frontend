@@ -95,6 +95,15 @@ export default function InstallPrompt({ children }: { children: ReactNode }) {
   }, []);
 
   const install = useCallback(async () => {
+    const navigatorWithStandalone = navigator as Navigator & { standalone?: boolean };
+    if (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      navigatorWithStandalone.standalone === true
+    ) {
+      setInstalled(true);
+      return;
+    }
+
     if (!installEvent) {
       setInstructions(getInstallInstructions());
       setShowInstructions(true);
@@ -103,11 +112,17 @@ export default function InstallPrompt({ children }: { children: ReactNode }) {
 
     const promptEvent = installEvent;
     setInstallEvent(null);
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    if (choice.outcome === "accepted") {
-      setInstalled(true);
-    } else {
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        return;
+      }
+      setInstructions(getInstallInstructions());
+      setShowInstructions(true);
+    } catch (error) {
+      console.error("App installation prompt failed", error);
       setInstructions(getInstallInstructions());
       setShowInstructions(true);
     }
