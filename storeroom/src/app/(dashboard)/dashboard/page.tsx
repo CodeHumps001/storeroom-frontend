@@ -28,7 +28,9 @@ import apiRequest from "@/lib/api";
 import Link from "next/link";
 import PlanBadge from "@/components/shared/PlanBadge";
 import { usePayment } from "@/hooks/usePayment";
-import DashboardCharts, { DashboardAnalytics } from "@/components/dashboard/DashboardCharts";
+import DashboardCharts, {
+  DashboardAnalytics,
+} from "@/components/dashboard/DashboardCharts";
 
 interface Sale {
   id: string;
@@ -94,13 +96,12 @@ export default function DashboardPage() {
       if (!silent) setLoading(true);
       setError(null);
 
-      const [userRes, salesRes, productsRes, lowStockRes] =
-        await Promise.all([
-          apiRequest("/auth/me"),
-          apiRequest("/sales"),
-          apiRequest("/products"),
-          apiRequest("/reports/low-stock"),
-        ]);
+      const [userRes, salesRes, productsRes, lowStockRes] = await Promise.all([
+        apiRequest("/auth/me"),
+        apiRequest("/sales"),
+        apiRequest("/products"),
+        apiRequest("/reports/low-stock"),
+      ]);
 
       const userData = userRes.data;
       const sales: Sale[] = salesRes.data || [];
@@ -144,7 +145,9 @@ export default function DashboardPage() {
       setAnalyticsError(null);
     } catch (err) {
       setAnalytics(null);
-      setAnalyticsError(err instanceof Error ? err.message : "Analytics are unavailable");
+      setAnalyticsError(
+        err instanceof Error ? err.message : "Analytics are unavailable",
+      );
     }
   }, [chartDays]);
 
@@ -224,7 +227,9 @@ export default function DashboardPage() {
     <div className="space-y-6 pb-10">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">Dashboard</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950 dark:text-zinc-50">
+          Dashboard
+        </h1>
         <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
           Here&apos;s what&apos;s happening with your business.
         </p>
@@ -304,7 +309,7 @@ export default function DashboardPage() {
         })()}
 
       {/* Stat Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {[
           {
             label: "Total Revenue",
@@ -352,36 +357,51 @@ export default function DashboardPage() {
                 ? "text-red-600 dark:text-red-400"
                 : "text-zinc-900 dark:text-zinc-100",
           },
-        ].map(({ label, value, href, action, icon: Icon, bg, color, valueColor }) => (
-          <Link
-            key={label}
-            href={href}
-            aria-label={`${label}: ${value}. ${action}`}
-            className="group block rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
-          >
-            <Card className="h-full rounded-3xl border-zinc-200/80 bg-white shadow-[0_14px_38px_-32px_rgba(15,23,42,.35)] transition duration-200 group-hover:-translate-y-1 group-hover:border-orange-200 group-hover:shadow-lg group-active:scale-[.99] dark:border-zinc-800 dark:bg-zinc-950">
-              <CardContent className="p-5 sm:p-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                      {label}
-                    </p>
-                    <p className={`mt-2 text-2xl font-bold tracking-tight ${valueColor}`}>
-                      {value}
-                    </p>
+        ].map(
+          ({
+            label,
+            value,
+            href,
+            action,
+            icon: Icon,
+            bg,
+            color,
+            valueColor,
+          }) => (
+            <Link
+              key={label}
+              href={href}
+              aria-label={`${label}: ${value}. ${action}`}
+              className="group block rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+            >
+              <Card className="h-full rounded-3xl border-zinc-200/80 bg-white shadow-[0_14px_38px_-32px_rgba(15,23,42,.35)] transition duration-200 group-hover:-translate-y-1 group-hover:border-orange-200 group-hover:shadow-lg group-active:scale-[.99] dark:border-zinc-800 dark:bg-zinc-950">
+                <CardContent className="p-5 sm:p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                        {label}
+                      </p>
+                      <p
+                        className={`mt-2 text-2xl font-bold tracking-tight ${valueColor}`}
+                      >
+                        {value}
+                      </p>
+                    </div>
+                    <div
+                      className={`rounded-2xl p-3 transition-transform duration-200 group-hover:scale-110 ${bg}`}
+                    >
+                      <Icon className={`h-5 w-5 ${color}`} />
+                    </div>
                   </div>
-                  <div className={`rounded-2xl p-3 transition-transform duration-200 group-hover:scale-110 ${bg}`}>
-                    <Icon className={`h-5 w-5 ${color}`} />
-                  </div>
-                </div>
-                <p className="mt-4 flex items-center justify-between text-[11px] font-semibold text-zinc-500 transition-colors group-hover:text-orange-600 dark:text-zinc-400 dark:group-hover:text-orange-400">
-                  {action}
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
+                  <p className="mt-4 flex items-center justify-between text-[11px] font-semibold text-zinc-500 transition-colors group-hover:text-orange-600 dark:text-zinc-400 dark:group-hover:text-orange-400">
+                    {action}
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+          ),
+        )}
       </div>
 
       <DashboardCharts
