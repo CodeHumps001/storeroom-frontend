@@ -13,8 +13,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import apiRequest from "@/lib/api";
+import { deleteToken } from "@/lib/auth";
 import { useMe } from "@/hooks/Useme";
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === "development"
+    ? "http://127.0.0.1:3000/api/v1"
+    : "");
 
 interface BusinessContext {
   currency: string;
@@ -59,15 +65,6 @@ interface InsightSource {
   title: string;
   chunk_index: number;
   similarity: number;
-}
-
-interface InsightResponse {
-  status: string;
-  data: {
-    answer: string;
-    sources: InsightSource[];
-    businessContext: BusinessContext;
-  };
 }
 
 interface ChatMessage {
@@ -124,7 +121,6 @@ function AiAvatar({
     </span>
   );
 }
-
 function InsightsPageContent() {
   const { me } = useMe();
   const searchParams = useSearchParams();
@@ -155,17 +151,41 @@ function InsightsPageContent() {
     const cleanQuestion = question.trim();
     if (!cleanQuestion || sending) return;
 
+    const userMsgId = Date.now();
+    const assistantMsgId = userMsgId + 1;
+
     setQuestion("");
     setError(null);
     setSending(true);
     setMessages((current) => [
       ...current,
-      { id: Date.now(), role: "user", text: cleanQuestion },
+      { id: userMsgId, role: "user", text: cleanQuestion },
+      { id: assistantMsgId, role: "assistant", text: "" },
     ]);
 
     try {
-      const response = (await apiRequest("/insights/ask", {
+      if (!API_URL) {
+        throw new Error(
+          "The backend URL is not configured. Set NEXT_PUBLIC_API_URL to your API's /api/v1 address.",
+        );
+      }
+
+      const token = localStorage.getItem("token");
+      const activeBranchId = localStorage.getItem("activeBranchId");
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      if (activeBranchId) {
+        headers["X-Branch-Id"] = activeBranchId;
+      }
+
+      const response = await fetch(`${API_URL}/insights/ask`, {
         method: "POST",
+        headers,
         body: JSON.stringify({
           question: cleanQuestion,
           history: messages.slice(-10).map(({ role, text }) => ({
@@ -173,23 +193,78 @@ function InsightsPageContent() {
             content: text,
           })),
         }),
-      })) as InsightResponse;
+      });
 
-      setMessages((current) => [
-        ...current,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          text: response.data.answer,
-          context: response.data.businessContext,
-          sources: response.data.sources,
-        },
-      ]);
+      if (!response.ok || !response.body) {
+        const errBody = await response.json().catch(() => ({}));
+        if (response.status === 401 && token) {
+          deleteToken();
+          if (!window.location.pathname.startsWith("/login")) {
+            const here = window.location.pathname + window.location.search;
+            window.location.href = `/login?next=${encodeURIComponent(here)}`;
+          }
+        }
+        throw new Error(
+          errBody.message ||
+            "Unable to get a response right now. Please try again.",
+        );
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+
+        for (const rawEvent of events) {
+          const line = rawEvent.trim();
+          if (!line.startsWith("data: ")) continue;
+
+          const payload = JSON.parse(line.slice(6));
+
+          if (payload.type === "context") {
+            setMessages((current) =>
+              current.map((msg) =>
+                msg.id === assistantMsgId
+                  ? { ...msg, context: payload.businessContext }
+                  : msg,
+              ),
+            );
+          } else if (payload.type === "chunk" && payload.text) {
+            setMessages((current) =>
+              current.map((msg) =>
+                msg.id === assistantMsgId
+                  ? { ...msg, text: msg.text + payload.text }
+                  : msg,
+              ),
+            );
+          } else if (payload.type === "meta" && payload.sources) {
+            setMessages((current) =>
+              current.map((msg) =>
+                msg.id === assistantMsgId
+                  ? { ...msg, sources: payload.sources }
+                  : msg,
+              ),
+            );
+          } else if (payload.type === "error") {
+            throw new Error(payload.message || "AI response failed.");
+          }
+        }
+      }
     } catch (requestError) {
       setError(
         requestError instanceof Error
           ? requestError.message
           : "Unable to get a response right now. Please try again.",
+      );
+      setMessages((current) =>
+        current.filter((msg) => !(msg.id === assistantMsgId && !msg.text)),
       );
     } finally {
       setSending(false);
@@ -285,85 +360,105 @@ function InsightsPageContent() {
             </div>
           )}
 
-          {messages.map((message) => (
-            <article
-              key={message.id}
-              className={`mx-auto flex w-full max-w-3xl gap-2.5 sm:gap-3 ${
-                message.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              {message.role === "assistant" && (
-                <AiAvatar compact className="mt-1 rounded-xl" />
-              )}
-              <div
-                className={`max-w-[88%] rounded-2xl px-3.5 py-3 sm:max-w-[82%] sm:px-4 ${
-                  message.role === "user"
-                    ? "rounded-br-md bg-orange-500 text-white"
-                    : "rounded-bl-md border border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+          {messages.map((message) => {
+            if (
+              message.role === "assistant" &&
+              !message.text &&
+              !message.context
+            ) {
+              return null;
+            }
+            return (
+              <article
+                key={message.id}
+                className={`mx-auto flex w-full max-w-3xl gap-2.5 sm:gap-3 ${
+                  message.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
-                <p className="whitespace-pre-wrap text-sm leading-6">
-                  {message.text}
-                </p>
-                {message.context && (
-                  <div className="mt-4 border-t border-zinc-200/80 pt-3 dark:border-zinc-700">
-                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                      Summary ·{" "}
-                      {formatDate(message.context.dateRange.currentPeriodStart)}{" "}
-                      – {formatDate(message.context.dateRange.periodEnd)} ·{" "}
-                      {message.context.branchScope.branchNames.join(", ")}
-                    </p>
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
-                        <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                          <TrendingUp className="h-3.5 w-3.5" />
-                          Revenue
-                        </div>
-                        <p className="mt-1 text-sm font-bold">
-                          {formatMoney(
-                            message.context.sales.currentPeriod.revenue,
-                            message.context.currency,
-                          )}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
-                        <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                          <Package className="h-3.5 w-3.5" />
-                          Needs restock
-                        </div>
-                        <p className="mt-1 text-sm font-bold">
-                          {message.context.inventory.lowOrOutOfStockCount}{" "}
-                          {message.context.inventory.lowOrOutOfStockCount === 1
-                            ? "item"
-                            : "items"}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
-                        <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-                          <Wallet className="h-3.5 w-3.5" />
-                          Unpaid credit
-                        </div>
-                        <p className="mt-1 text-sm font-bold">
-                          {formatMoney(
-                            message.context.credit.outstandingBalance,
-                            message.context.currency,
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                    {!!message.sources?.length && (
-                      <p className="mt-2 text-[10px] text-zinc-500">
-                        Sources:{" "}
-                        {message.sources
-                          .map((source) => source.title)
-                          .join(", ")}
-                      </p>
-                    )}
-                  </div>
+                {message.role === "assistant" && (
+                  <AiAvatar compact className="mt-1 rounded-xl" />
                 )}
-              </div>
-            </article>
-          ))}
+                <div
+                  className={`max-w-[88%] rounded-2xl px-3.5 py-3 sm:max-w-[82%] sm:px-4 ${
+                    message.role === "user"
+                      ? "rounded-br-md bg-orange-500 text-white"
+                      : "rounded-bl-md border border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                  }`}
+                >
+                  {message.text && (
+                    <p className="whitespace-pre-wrap text-sm leading-6">
+                      {message.text}
+                    </p>
+                  )}
+                  {message.context && (
+                    <div
+                      className={`${
+                        message.text
+                          ? "mt-4 border-t border-zinc-200/80 pt-3 dark:border-zinc-700"
+                          : ""
+                      }`}
+                    >
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                        Summary ·{" "}
+                        {formatDate(
+                          message.context.dateRange.currentPeriodStart,
+                        )}{" "}
+                        – {formatDate(message.context.dateRange.periodEnd)} ·{" "}
+                        {message.context.branchScope.branchNames.join(", ")}
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                            <TrendingUp className="h-3.5 w-3.5" />
+                            Revenue
+                          </div>
+                          <p className="mt-1 text-sm font-bold">
+                            {formatMoney(
+                              message.context.sales.currentPeriod.revenue,
+                              message.context.currency,
+                            )}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                            <Package className="h-3.5 w-3.5" />
+                            Needs restock
+                          </div>
+                          <p className="mt-1 text-sm font-bold">
+                            {message.context.inventory.lowOrOutOfStockCount}{" "}
+                            {message.context.inventory.lowOrOutOfStockCount ===
+                            1
+                              ? "item"
+                              : "items"}
+                          </p>
+                        </div>
+                        <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
+                          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                            <Wallet className="h-3.5 w-3.5" />
+                            Unpaid credit
+                          </div>
+                          <p className="mt-1 text-sm font-bold">
+                            {formatMoney(
+                              message.context.credit.outstandingBalance,
+                              message.context.currency,
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      {!!message.sources?.length && (
+                        <p className="mt-2 text-[10px] text-zinc-500">
+                          Sources:{" "}
+                          {message.sources
+                            .map((source) => source.title)
+                            .join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
           {sending && (
             <div className="mx-auto flex w-full max-w-3xl items-center gap-3 text-sm text-zinc-500">
               <LoaderCircle className="h-4 w-4 animate-spin text-orange-500" />
@@ -411,7 +506,7 @@ function InsightsPageContent() {
                 )}
               </button>
             </form>
-            <p className="mt-2 px-2 text-[10px] text-zinc-400">
+            <p className="mt-2 px-2 text-center text-[10px] text-zinc-400">
               Answers are based on your live Storeroom records. Double-check key
               figures in your reports before making major decisions.
             </p>
@@ -423,9 +518,5 @@ function InsightsPageContent() {
 }
 
 export default function InsightsPage() {
-  return (
-    <Suspense fallback={null}>
-      <InsightsPageContent />
-    </Suspense>
-  );
+  return <Suspense fallback={null} />;
 }
