@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   Bot,
@@ -85,16 +79,16 @@ interface ChatMessage {
 }
 
 const suggestedQuestions = [
-  "How are sales doing compared with the previous 30 days?",
-  "Which products sold the most in the last 30 days?",
-  "What stock should I reorder first?",
-  "How much credit is still outstanding?",
+  "How do my sales compare to the previous 30 days?",
+  "Which products are my top sellers over the last 30 days?",
+  "Which low-stock items should I restock first?",
+  "How much customer credit is still unpaid?",
 ];
 
-function formatMoney(value: number) {
+function formatMoney(value: number, currency = "GHS") {
   return new Intl.NumberFormat("en-GH", {
     style: "currency",
-    currency: "GHS",
+    currency,
     maximumFractionDigits: 2,
   }).format(value);
 }
@@ -195,7 +189,7 @@ function InsightsPageContent() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "Could not get business insights.",
+          : "Unable to get a response right now. Please try again.",
       );
     } finally {
       setSending(false);
@@ -203,21 +197,34 @@ function InsightsPageContent() {
   }
 
   if (!me) {
-    return <div className="grid h-full place-items-center text-sm text-zinc-500">Loading account access...</div>;
+    return (
+      <div className="grid h-full place-items-center text-sm text-zinc-500">
+        Checking your account access...
+      </div>
+    );
   }
   if (me.entitlements?.effectivePlan !== "PRO") {
     return (
       <div className="grid h-full place-items-center bg-white p-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <div className="max-w-md rounded-3xl border border-zinc-200 p-7 text-center shadow-sm dark:border-zinc-800">
           <Sparkles className="mx-auto h-8 w-8 text-orange-500" />
-          <h1 className="mt-4 text-xl font-bold">AI Insights is a Pro feature</h1>
-          <p className="mt-2 text-sm leading-6 text-zinc-500">Upgrade your organization to Pro to ask questions about your sales, stock, and customer credit.</p>
-          <Link href="/settings" className="mt-5 inline-flex h-10 items-center rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600">View plan options</Link>
+          <h1 className="mt-4 text-xl font-bold">
+            Unlock AI Insights with Pro
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-500">
+            Upgrade to the Pro plan to get instant answers about your sales,
+            inventory levels, and customer credit.
+          </p>
+          <Link
+            href="/settings"
+            className="mt-5 inline-flex h-10 items-center rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600"
+          >
+            Upgrade to Pro
+          </Link>
         </div>
       </div>
     );
   }
-
   return (
     <div className="flex h-full min-h-0 flex-col bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-zinc-200 px-3 dark:border-zinc-800 sm:px-5">
@@ -231,7 +238,7 @@ function InsightsPageContent() {
         <AiAvatar />
         <div className="min-w-0">
           <h1 className="truncate text-sm font-bold">Storeroom AI</h1>
-          <p className="text-xs text-zinc-500">Business insights</p>
+          <p className="text-xs text-zinc-500">Live business assistant</p>
         </div>
       </header>
 
@@ -255,11 +262,11 @@ function InsightsPageContent() {
                     >
                       👋
                     </span>
-                    ! What would you like to know?
+                    ! How can I help with your store today?
                   </p>
                   <p className="mt-1 text-sm leading-5 text-zinc-500">
-                    I can help with sales, stock, products, and outstanding
-                    credit using your Storeroom data.
+                    Ask anything about your recent sales, top-selling products,
+                    low stock, or unpaid customer credit.
                   </p>
                 </div>
               </div>
@@ -301,43 +308,55 @@ function InsightsPageContent() {
                 {message.context && (
                   <div className="mt-4 border-t border-zinc-200/80 pt-3 dark:border-zinc-700">
                     <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                      Verified data · {formatDate(message.context.dateRange.currentPeriodStart)} –{" "}
-                      {formatDate(message.context.dateRange.periodEnd)} ·{" "}
+                      Summary ·{" "}
+                      {formatDate(message.context.dateRange.currentPeriodStart)}{" "}
+                      – {formatDate(message.context.dateRange.periodEnd)} ·{" "}
                       {message.context.branchScope.branchNames.join(", ")}
                     </p>
                     <div className="grid gap-2 sm:grid-cols-3">
                       <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
                         <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                           <TrendingUp className="h-3.5 w-3.5" />
-                          Sales
+                          Revenue
                         </div>
                         <p className="mt-1 text-sm font-bold">
-                          {formatMoney(message.context.sales.currentPeriod.revenue)}
+                          {formatMoney(
+                            message.context.sales.currentPeriod.revenue,
+                            message.context.currency,
+                          )}
                         </p>
                       </div>
                       <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
                         <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                           <Package className="h-3.5 w-3.5" />
-                          Low / out of stock
+                          Needs restock
                         </div>
                         <p className="mt-1 text-sm font-bold">
-                          {message.context.inventory.lowOrOutOfStockCount} items
+                          {message.context.inventory.lowOrOutOfStockCount}{" "}
+                          {message.context.inventory.lowOrOutOfStockCount === 1
+                            ? "item"
+                            : "items"}
                         </p>
                       </div>
                       <div className="rounded-xl bg-white p-3 dark:bg-zinc-950">
                         <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                           <Wallet className="h-3.5 w-3.5" />
-                          Credit outstanding
+                          Unpaid credit
                         </div>
                         <p className="mt-1 text-sm font-bold">
-                          {formatMoney(message.context.credit.outstandingBalance)}
+                          {formatMoney(
+                            message.context.credit.outstandingBalance,
+                            message.context.currency,
+                          )}
                         </p>
                       </div>
                     </div>
                     {!!message.sources?.length && (
                       <p className="mt-2 text-[10px] text-zinc-500">
-                        Reference notes:{" "}
-                        {message.sources.map((source) => source.title).join(", ")}
+                        Sources:{" "}
+                        {message.sources
+                          .map((source) => source.title)
+                          .join(", ")}
                       </p>
                     )}
                   </div>
@@ -348,7 +367,7 @@ function InsightsPageContent() {
           {sending && (
             <div className="mx-auto flex w-full max-w-3xl items-center gap-3 text-sm text-zinc-500">
               <LoaderCircle className="h-4 w-4 animate-spin text-orange-500" />
-              Looking through your business data…
+              Analyzing your store data…
             </div>
           )}
         </div>
@@ -362,7 +381,7 @@ function InsightsPageContent() {
             )}
             <form onSubmit={askQuestion} className="flex items-end gap-2">
               <label className="sr-only" htmlFor="business-question">
-                Ask about your business
+                Ask about your store
               </label>
               <textarea
                 id="business-question"
@@ -376,7 +395,7 @@ function InsightsPageContent() {
                 }}
                 maxLength={2000}
                 rows={2}
-                placeholder="Ask a question about your business…"
+                placeholder="Ask about sales, stock, or customer credit…"
                 className="min-h-12 flex-1 resize-none rounded-3xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm outline-none transition placeholder:text-zinc-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:border-zinc-800 dark:bg-zinc-900 dark:focus:ring-orange-950"
               />
               <button
@@ -393,8 +412,8 @@ function InsightsPageContent() {
               </button>
             </form>
             <p className="mt-2 px-2 text-[10px] text-zinc-400">
-              AI can summarize the available data; verify important business
-              decisions against your reports.
+              Answers are based on your live Storeroom records. Double-check key
+              figures in your reports before making major decisions.
             </p>
           </div>
         </div>
