@@ -376,7 +376,7 @@ export default function DashboardPage() {
             >
               <Card className="h-full rounded-3xl border-zinc-200/80 bg-white shadow-[0_14px_38px_-32px_rgba(15,23,42,.35)] transition duration-200 group-hover:-translate-y-1 group-hover:border-orange-200 group-hover:shadow-lg group-active:scale-[.99] dark:border-zinc-800 dark:bg-zinc-950">
                 <CardContent className="p-5 sm:p-6">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                         {label}
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                     <div
                       className={`rounded-2xl p-3 transition-transform duration-200 group-hover:scale-110 ${bg}`}
                     >
-                      <Icon className={`h-5 w-5 ${color}`} />
+                      <Icon className={` h-3 w-3 sm:h-5 sm:w-5 ${color}`} />
                     </div>
                   </div>
                   <p className="mt-4 flex items-center justify-between text-[11px] font-semibold text-zinc-500 transition-colors group-hover:text-orange-600 dark:text-zinc-400 dark:group-hover:text-orange-400">
