@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Plus, Sparkles } from "lucide-react";
+import WhatsAppSupport from "@/components/shared/WhatsAppSupport";
+import AiInsightShortcut from "@/components/shared/AiInsightShortcut";
+import HelpGuide from "@/components/shared/HelpGuide";
+
+export default function FloatingAssistMenu() {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Close when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!open) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  // Quarter-circle arc coordinates (radius ~86px up and left from bottom-right)
+  const arcItems = [
+    {
+      key: "insights",
+      label: "AI Insights",
+      component: <AiInsightShortcut />,
+      // Top of the arc (90 deg: straight up)
+      openTransform: "translate(0px, -88px) scale(1)",
+      delay: "delay-[0ms]",
+    },
+    {
+      key: "guide",
+      label: "Guidebook",
+      component: <HelpGuide />,
+      // Middle of the arc (45 deg: diagonal up-left)
+      openTransform: "translate(-64px, -64px) scale(1)",
+      delay: "delay-[45ms]",
+    },
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      component: <WhatsAppSupport />,
+      // Bottom of the arc (0 deg: straight left)
+      openTransform: "translate(-88px, 0px) scale(1)",
+      delay: "delay-[90ms]",
+    },
+  ];
+
+  return (
+    <div
+      ref={containerRef}
+      className="fixed bottom-5 right-5 z-40 flex items-center justify-center"
+    >
+      {/* Subtle backdrop blur when expanded */}
+      {open && (
+        <div
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 -z-10 bg-black/15 backdrop-blur-[1px] transition-opacity duration-300"
+        />
+      )}
+
+      {/* Arc items */}
+      {arcItems.map((item) => (
+        <div
+          key={item.key}
+          title={item.label}
+          style={{
+            transform: open
+              ? item.openTransform
+              : "translate(0px, 0px) scale(0.4)",
+          }}
+          className={`absolute flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+            item.delay
+          } ${
+            open
+              ? "pointer-events-auto opacity-100"
+              : "pointer-events-none opacity-0"
+          } [&>*]:!static [&>*]:!inset-auto [&>*]:!m-0 [&>*]:shadow-lg`}
+        >
+          {item.component}
+        </div>
+      ))}
+
+      {/* Main single container trigger button */}
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-label={open ? "Close quick actions" : "Open quick actions"}
+        className="relative z-10 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-orange-500 via-orange-500 to-rose-500 text-white shadow-lg shadow-orange-500/30 transition-transform duration-300 hover:scale-105 active:scale-95"
+      >
+        <span
+          className={`transition-transform duration-300 ${
+            open ? "rotate-45" : "rotate-0"
+          }`}
+        >
+          {open ? (
+            <Plus className="h-6 w-6" />
+          ) : (
+            <Sparkles className="h-6 w-6" />
+          )}
+        </span>
+      </button>
+    </div>
+  );
+}

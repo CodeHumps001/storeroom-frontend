@@ -16,6 +16,7 @@ import AuthGuard from "@/components/auth/AuthGuard";
 import BranchSwitcher from "@/components/shared/BranchSwitcher";
 import NotificationBell from "@/components/shared/NotificationBell";
 import RealtimeSync from "@/components/shared/RealtimeSync";
+import FloatingAssistMenu from "@/components/shared/FloatingAssistMenu";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -68,7 +69,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     window.addEventListener("storeroom:profile-updated", refetch);
-    return () => window.removeEventListener("storeroom:profile-updated", refetch);
+    return () =>
+      window.removeEventListener("storeroom:profile-updated", refetch);
   }, [refetch]);
 
   useEffect(() => {
@@ -205,13 +207,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {!isInsights && !isGuide && (
-        <>
-          <WhatsAppSupport />
-          <AiInsightShortcut />
-          <HelpGuide />
-        </>
-      )}
+      {!isInsights && !isGuide && <FloatingAssistMenu />}
     </div>
   );
 }
