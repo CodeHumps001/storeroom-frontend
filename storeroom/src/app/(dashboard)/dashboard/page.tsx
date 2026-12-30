@@ -258,7 +258,7 @@ export default function DashboardPage() {
                     )}
                   </div>
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                       <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         Current Plan:
                       </h3>
