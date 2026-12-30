@@ -382,7 +382,7 @@ export default function DashboardPage() {
                         {label}
                       </p>
                       <p
-                        className={`mt-2 text-2xl font-bold tracking-tight ${valueColor}`}
+                        className={`mt-2 text-xl sm:text-2xl font-bold tracking-tight ${valueColor}`}
                       >
                         {value}
                       </p>
