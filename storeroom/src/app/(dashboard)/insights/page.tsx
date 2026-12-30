@@ -121,6 +121,63 @@ function AiAvatar({
     </span>
   );
 }
+
+function renderInlineBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong
+          key={index}
+          className="font-semibold text-zinc-950 dark:text-white"
+        >
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+function FormattedMessage({ text }: { text: string }) {
+  const lines = text.split("\n");
+
+  return (
+    <div className="space-y-2 text-sm leading-6">
+      {lines.map((rawLine, index) => {
+        const line = rawLine.trim();
+        if (!line) return null;
+
+        // Render bullet lines (•, -, or *)
+        if (/^(?:•|-|\*)\s+/.test(line)) {
+          const content = line.replace(/^(?:•|-|\*)\s+/, "");
+          return (
+            <div key={index} className="flex items-start gap-2 pl-1">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+              <span className="flex-1">{renderInlineBold(content)}</span>
+            </div>
+          );
+        }
+
+        // Render headings (### or ##) as bold section labels
+        if (/^#{1,3}\s+/.test(line)) {
+          const headingText = line.replace(/^#{1,3}\s+/, "");
+          return (
+            <p
+              key={index}
+              className="pt-1 font-bold text-zinc-900 dark:text-white"
+            >
+              {renderInlineBold(headingText)}
+            </p>
+          );
+        }
+
+        return <p key={index}>{renderInlineBold(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 function InsightsPageContent() {
   const { me } = useMe();
   const searchParams = useSearchParams();
@@ -385,11 +442,15 @@ function InsightsPageContent() {
                       : "rounded-bl-md border border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
                   }`}
                 >
-                  {message.text && (
-                    <p className="whitespace-pre-wrap text-sm leading-6">
-                      {message.text}
-                    </p>
-                  )}
+                  {message.text &&
+                    (message.role === "assistant" ? (
+                      <FormattedMessage text={message.text} />
+                    ) : (
+                      <p className="whitespace-pre-wrap text-sm leading-6">
+                        {message.text}
+                      </p>
+                    ))}
+
                   {message.context && (
                     <div
                       className={`${
