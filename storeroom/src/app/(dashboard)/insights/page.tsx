@@ -518,5 +518,9 @@ function InsightsPageContent() {
 }
 
 export default function InsightsPage() {
-  return <Suspense fallback={null} />;
+  return (
+    <Suspense fallback={null}>
+      <InsightsPageContent />
+    </Suspense>
+  );
 }
